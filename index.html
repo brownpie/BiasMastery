@@ -84,6 +84,15 @@
 
       <!-- Nav -->
       <nav class="sidebar-nav">
+        <div class="nav-group-label">Play</div>
+        <button class="nav-item nav-item-play" data-filter="game">
+          <span class="nav-icon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          </span>
+          Play Game
+          <span class="nav-count" id="navGameBadge">Daily</span>
+        </button>
+
         <div class="nav-group-label">Browse</div>
         <button class="nav-item active" data-filter="all">
           <span class="nav-icon">
@@ -229,17 +238,17 @@
       <div id="liveRegion" aria-live="polite" aria-atomic="true" class="sr-only" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;"></div>
 
       <!-- Bias Grid -->
-      <div class="bias-grid grid-view" id="biasGrid">
+      <div class="bias-grid grid-view" id="biasGrid" data-view-panel>
         <!-- Rendered by JS -->
       </div>
 
       <!-- Empty State -->
-      <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="empty-state" id="emptyState" data-view-panel style="display:none;">
         <p class="empty-msg">No biases match this filter.</p>
       </div>
 
       <!-- Playbook View -->
-      <div class="playbook-view" id="playbookView" style="display:none;">
+      <div class="playbook-view" id="playbookView" data-view-panel style="display:none;">
         <div class="playbook-intro">
           <p>Pick your role below. Get a concrete checklist of biases you can apply <strong>right now</strong>. Click any principle to see its full card.</p>
         </div>
@@ -248,7 +257,7 @@
       </div>
 
       <!-- Detector View -->
-      <div class="detector-view" id="detectorView" style="display:none;">
+      <div class="detector-view" id="detectorView" data-view-panel style="display:none;">
         <div class="detector-grid">
           <div class="detector-panel">
             <div class="detector-header">
@@ -282,7 +291,7 @@
       </div>
 
       <!-- Mastery View -->
-      <div class="mastery-view" id="masteryView" style="display:none;">
+      <div class="mastery-view" id="masteryView" data-view-panel style="display:none;">
         <div class="mastery-header">
           <div>
             <h2>Mastery Lab</h2>
@@ -324,9 +333,13 @@
           </div>
         </div>
       </div>
+
+      <!-- Game View (Scenario Detective) -->
+      <div class="game-view" id="gameView" data-view-panel style="display:none;"></div>
     </main>
   </div>
 
   <script src="app.js"></script>
+  <script src="game.js"></script>
 </body>
 </html>

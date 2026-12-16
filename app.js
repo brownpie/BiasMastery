@@ -416,14 +416,11 @@ function syncLearnedUI(name) {
   }
 }
 
-function toggleLearned(name) {
-  const wasLearned = learned.includes(name);
-  if (wasLearned) {
-    learned = learned.filter(n => n !== name);
-    delete reviewState[name];
-  } else {
-    learned.push(name);
-    ensureReviewSeed(name);
+function markBiasLearned(name, { silent = false } = {}) {
+  if (learned.includes(name)) return false;
+  learned.push(name);
+  ensureReviewSeed(name);
+  if (!silent) {
     triggerConfetti();
     playSuccessSound();
   }
@@ -439,6 +436,29 @@ function toggleLearned(name) {
   }
 
   if (currentFilter === 'mastery') renderMasteryView();
+  return true;
+}
+
+function toggleLearned(name) {
+  const wasLearned = learned.includes(name);
+  if (wasLearned) {
+    learned = learned.filter(n => n !== name);
+    delete reviewState[name];
+    saveLearned();
+    saveReviewState();
+    updateProgress();
+    updateCounts();
+
+    if (currentFilter === 'learned' || currentFilter === 'unlearned') {
+      renderGrid();
+    } else {
+      syncLearnedUI(name);
+    }
+
+    if (currentFilter === 'mastery') renderMasteryView();
+  } else {
+    markBiasLearned(name, { silent: false });
+  }
 }
 
 /* ==========================================
@@ -1396,11 +1416,37 @@ function renderPlaybook() {
   });
 }
 
+function hideAllViewPanels() {
+  document.querySelectorAll('[data-view-panel]').forEach(el => {
+    el.style.display = 'none';
+  });
+}
+
+function switchView(filterKey) {
+  hideAllViewPanels();
+  const viewToggle = document.querySelector('.view-toggle');
+  const isGridFilter = !['detector', 'playbook', 'mastery', 'game'].includes(filterKey);
+  if (viewToggle) viewToggle.style.display = isGridFilter ? '' : 'none';
+
+  if (filterKey === 'detector') {
+    showDetectorView();
+  } else if (filterKey === 'playbook') {
+    showPlaybookView();
+  } else if (filterKey === 'mastery') {
+    showMasteryView();
+  } else if (filterKey === 'game') {
+    const gameEl = document.getElementById('gameView');
+    if (gameEl) gameEl.style.display = '';
+    document.getElementById('topbarTitle').textContent = 'Scenario Detective';
+    document.getElementById('topbarCount').textContent = 'Spot biases & pick the best move';
+    if (typeof window.onGameViewShow === 'function') window.onGameViewShow();
+  } else {
+    renderGrid();
+  }
+}
+
 function showPlaybookView() {
-  document.getElementById('biasGrid').style.display = 'none';
-  document.getElementById('emptyState').style.display = 'none';
-  document.getElementById('masteryView').style.display = 'none';
-  document.getElementById('detectorView').style.display = 'none';
+  hideAllViewPanels();
   document.getElementById('playbookView').style.display = '';
   document.getElementById('topbarTitle').textContent = 'Practical Application';
   document.getElementById('topbarCount').textContent = '4 role-based playbooks';
@@ -1411,10 +1457,7 @@ function hidePlaybookView() {
 }
 
 function showMasteryView() {
-  document.getElementById('biasGrid').style.display = 'none';
-  document.getElementById('emptyState').style.display = 'none';
-  document.getElementById('playbookView').style.display = 'none';
-  document.getElementById('detectorView').style.display = 'none';
+  hideAllViewPanels();
   document.getElementById('masteryView').style.display = '';
   document.getElementById('topbarTitle').textContent = 'Mastery Lab';
   document.getElementById('topbarCount').textContent = `${getDueBiases().length} due now`;
@@ -1776,10 +1819,7 @@ function runDetector() {
 }
 
 function showDetectorView() {
-  document.getElementById('biasGrid').style.display = 'none';
-  document.getElementById('emptyState').style.display = 'none';
-  document.getElementById('playbookView').style.display = 'none';
-  document.getElementById('masteryView').style.display = 'none';
+  hideAllViewPanels();
   document.getElementById('detectorView').style.display = '';
   document.getElementById('topbarTitle').textContent = 'Live Bias Detector';
   document.getElementById('topbarCount').textContent = 'Paste text to scan for biases';
@@ -1806,25 +1846,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
       item.classList.add('active');
       currentFilter = item.dataset.filter;
-
-      if (currentFilter === 'detector') {
-        hidePlaybookView();
-        hideMasteryView();
-        showDetectorView();
-      } else if (currentFilter === 'playbook') {
-        hideDetectorView();
-        hideMasteryView();
-        showPlaybookView();
-      } else if (currentFilter === 'mastery') {
-        hidePlaybookView();
-        hideDetectorView();
-        showMasteryView();
-      } else {
-        hidePlaybookView();
-        hideMasteryView();
-        hideDetectorView();
-        renderGrid();
-      }
+      switchView(currentFilter);
       // Close mobile sidebar
       document.getElementById('sidebar').classList.remove('open');
       syncURL();
