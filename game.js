@@ -5,10 +5,22 @@
   const GAME_STORAGE_KEY = 'bm_game';
   const BASE_XP = 20;
   const DAILY_BONUS_XP = 50;
+  const SPEED_BONUS_MAX = 15;
+  const SPEED_WINDOW_MS = 15000;
+  const BLITZ_DURATION_SEC = 60;
+  const BLITZ_STREAK_BONUS_SEC = 3;
   const MAX_HEARTS = 3;
   const MISSION_LENGTH = 5;
 
-  /* ── Handcrafted Scenarios (36 cases across all 4 stages & all 20 Must-Know biases) ── */
+  const RANKS = [
+    { minXp: 0,    label: 'Rookie',             emoji: '🌱' },
+    { minXp: 150,  label: 'Junior Sleuth',      emoji: '🔍' },
+    { minXp: 450,  label: 'Field Investigator', emoji: '⚡' },
+    { minXp: 1000, label: 'Lead Analyst',       emoji: '🎯' },
+    { minXp: 2000, label: 'Master Detective',   emoji: '🏆' }
+  ];
+
+  /* ── Handcrafted Scenarios (Spot, Move, & A/B Showdown + Visual Exhibits) ── */
   const HANDCRAFTED_SCENARIOS = [
     // ── FILTER ──
     {
@@ -16,6 +28,12 @@
       type: 'spot',
       contextTag: 'Product UI',
       prompt: 'A SaaS pricing page expands from 3 plans to 11 customizable add-on tiers. Traffic stays flat, but checkout completion drops 34% because visitors stall comparing options.',
+      exhibit: {
+        kind: 'pills',
+        label: 'Live Pricing Header · 11 Active Plans',
+        items: ['Nano', 'Starter', 'Starter+', 'Core', 'Core Pro', 'Team', 'Team+', 'Growth', 'Scale', 'Scale+', 'Enterprise'],
+        footer: 'Conversion: −34% · Avg time on page: 4m 18s (0 clicks)'
+      },
       explanation: 'Adding more choices increases the time and effort required to decide, causing users to abandon the decision altogether.'
     },
     {
@@ -43,7 +61,15 @@
       biasName: 'Anchoring Bias',
       type: 'spot',
       contextTag: 'Pricing Page',
-      prompt: 'A jacket is listed at "$480 — Today $199." Shoppers feel $199 is a bargain even though they would have hesitated if the tag simply said "$199."',
+      prompt: 'Shoppers feel $199 is a bargain when they see this tag, even though they would have hesitated if the tag simply said "$199."',
+      exhibit: {
+        kind: 'priceTag',
+        label: 'Storefront Product Tag',
+        item: 'Merino Field Jacket',
+        oldPrice: '$480',
+        newPrice: '$199',
+        badge: 'SAVE 58%'
+      },
       explanation: 'The first number seen ($480) becomes the mental reference point, making the second number feel heavily discounted.'
     },
     {
@@ -76,10 +102,26 @@
     },
     {
       biasName: 'Framing',
-      type: 'spot',
-      contextTag: 'Medical Copy',
-      prompt: 'Patients strongly prefer a procedure described as having a "92% survival rate" over the exact same procedure described as having an "8% mortality rate."',
-      explanation: 'Identical facts trigger opposite reactions depending on whether they are framed as gains or losses.'
+      type: 'ab',
+      contextTag: 'Medical Copy · A/B Test',
+      prompt: 'Both cards describe the exact same clinical procedure with identical data. Which variant got significantly higher patient approval?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: '92% Survival Rate',
+          body: 'Based on 10,000 tracked procedures, 92 out of 100 patients make a full recovery.',
+          cta: 'Approve Procedure'
+        },
+        {
+          tag: 'Variant B',
+          headline: '8% Mortality Rate',
+          body: 'Based on 10,000 tracked procedures, 8 out of 100 patients do not survive.',
+          cta: 'Approve Procedure'
+        }
+      ],
+      answerIndex: 0,
+      resultStat: '84% vs 50% approval',
+      explanation: 'Identical probabilities trigger opposite emotions depending on whether they are framed as gains (survival) or losses (mortality).'
     },
     {
       biasName: 'Confirmation Bias',
@@ -99,14 +141,32 @@
       biasName: 'Decoy Effect',
       type: 'spot',
       contextTag: 'Subscription Tiers',
-      prompt: 'A magazine offers Digital Only for $59, Print Only for $125, and Print + Digital for $125. Almost nobody buys Print Only, yet adding it triples sales of Print + Digital.',
+      prompt: 'Almost nobody buys the middle tier below — yet adding it triples sales of the $125 Print + Digital bundle. What bias is at work?',
+      exhibit: {
+        kind: 'pricing',
+        label: 'Magazine Checkout Exhibit',
+        tiers: [
+          { name: 'Digital Only', price: '$59', sub: 'Web & mobile', highlight: false },
+          { name: 'Print Only', price: '$125', sub: 'Paper edition only', highlight: false, dim: true },
+          { name: 'Print + Digital', price: '$125', sub: 'Full access bundle', highlight: true }
+        ]
+      },
       explanation: 'The asymmetrically dominated middle tier (Print Only) exists to make the Print + Digital bundle look like an obvious deal.'
     },
     {
       biasName: 'Von Restorff Effect',
       type: 'spot',
       contextTag: 'Landing Page',
-      prompt: 'On a monochrome gray pricing table, the middle card has a high-contrast teal border and solid accent button. Eye-tracking shows 80% of visitors look at it first.',
+      prompt: 'Eye-tracking shows 80% of visitors fixate on the highlighted middle card below before reading anything else on the page.',
+      exhibit: {
+        kind: 'pricing',
+        label: 'Eye-Tracking Heatmap Exhibit',
+        tiers: [
+          { name: 'Starter', price: '$12', sub: 'Basic tools', highlight: false },
+          { name: 'Pro ★', price: '$29', sub: 'Most popular', highlight: true },
+          { name: 'Scale', price: '$79', sub: 'Custom SLA', highlight: false }
+        ]
+      },
       explanation: 'An item that visually stands out from its uniform surroundings captures attention and is remembered better.'
     },
     {
@@ -114,6 +174,12 @@
       type: 'spot',
       contextTag: 'Web App',
       prompt: 'An announcement strip at the top of an app has used the exact same yellow bar style for two years. When the team posts an urgent migration notice there, 90% of users ignore it.',
+      exhibit: {
+        kind: 'banner',
+        label: 'Top-of-App Strip (Unchanged for 24 months)',
+        text: '⚠️ ACTION REQUIRED: Legacy API shuts down Friday — click to migrate',
+        meta: 'Click-through rate: 1.4% (90% never noticed it)'
+      },
       explanation: 'Repeated exposure to the same visual format trains users to subconsciously filter it out as noise.'
     },
     {
@@ -143,14 +209,28 @@
       biasName: 'Social Proof',
       type: 'spot',
       contextTag: 'E-Commerce',
-      prompt: 'A product page adds "4,820 verified reviews (4.9★) — 142 people bought this today" right below the Add to Cart button, and conversion jumps 18%.',
+      prompt: 'Adding this strip right below the "Add to Cart" button lifted checkout conversion by 18%. Which bias drove the lift?',
+      exhibit: {
+        kind: 'widget',
+        label: 'Checkout Micro-Widget',
+        headline: '★★★★★ 4.9 · 4,820 verified reviews',
+        subline: '🔥 142 people bought this in the last 24 hours',
+        accent: 'green'
+      },
       explanation: 'When uncertain, people look to the actions and endorsement of others as a shortcut for trust.'
     },
     {
       biasName: 'Scarcity',
       type: 'spot',
       contextTag: 'Travel Booking',
-      prompt: 'A hotel listing flashes "Only 1 room left at this price!" next to a room you were casually browsing, prompting you to book immediately instead of checking other hotels.',
+      prompt: 'Seeing this red callout next to a hotel room you were casually browsing prompts you to book immediately instead of checking other hotels.',
+      exhibit: {
+        kind: 'widget',
+        label: 'Hotel Listing Alert',
+        headline: 'Boutique Loft · $219 / night',
+        subline: '⏳ Only 1 room left at this price — 9 travelers viewing now',
+        accent: 'danger'
+      },
       explanation: 'Limited availability increases perceived value and creates urgency to act before the opportunity disappears.'
     },
     {
@@ -190,10 +270,26 @@
     },
     {
       biasName: 'Goal Gradient Effect',
-      type: 'spot',
-      contextTag: 'Loyalty Program',
-      prompt: 'A coffee shop hands out a 10-stamp card with the first 2 stamps already punched. Customers buy coffee noticeably faster as they reach stamps 8 and 9.',
-      explanation: 'People accelerate their effort as they feel closer to finishing a goal.'
+      type: 'ab',
+      contextTag: 'Loyalty Card · A/B Test',
+      prompt: 'A car wash tests two loyalty cards that both require 8 paid washes to earn a free wash. Which card got customers to finish significantly faster?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: '8-Stamp Card (0 / 8)',
+          body: '○ ○ ○ ○ ○ ○ ○ ○ — Collect 8 stamps for 1 free wash.',
+          cta: '0% started'
+        },
+        {
+          tag: 'Variant B',
+          headline: '10-Stamp Card (2 / 10)',
+          body: '● ● ○ ○ ○ ○ ○ ○ ○ ○ — First 2 stamps on us! Collect 8 more.',
+          cta: '20% head start'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '34% vs 19% completion rate',
+      explanation: 'Even though both require 8 washes, feeling 20% closer to the finish line triggers the Goal Gradient Effect and accelerates repeat visits.'
     },
     {
       biasName: 'Halo Effect',
@@ -204,16 +300,38 @@
     },
     {
       biasName: 'Authority Bias',
-      type: 'spot',
-      contextTag: 'Landing Page',
-      prompt: 'A sleep app features an endorsement from a Stanford neuroscientist alongside peer-reviewed citations, lifting trial signups far more than generic influencer quotes.',
-      explanation: 'People give disproportionate weight to opinions backed by recognized experts and credentials.'
+      type: 'ab',
+      contextTag: 'Landing Page · A/B Test',
+      prompt: 'A sleep app tested two testimonial blocks above the fold. Which variant produced a much higher trial signup rate?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: '“Best sleep app I’ve tried!”',
+          body: '— Jordan K., lifestyle creator with 40k followers',
+          cta: 'Start Free Trial'
+        },
+        {
+          tag: 'Variant B',
+          headline: '“Clinically sound sleep architecture.”',
+          body: '— Dr. Elena Vance, Stanford Sleep Neuroscientist · 3 peer-reviewed studies',
+          cta: 'Start Free Trial'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '+41% trial signups',
+      explanation: 'Authority Bias causes people to trust domain credentials and clinical authority far more than generic social endorsements.'
     },
     {
       biasName: 'Curse of Knowledge',
       type: 'move',
       contextTag: 'Error Messages',
-      prompt: 'Engineers write an error toast: "OAuth2 PKCE verifier mismatch (ERR_409_STATE)." Non-technical users panic and file support tickets. How should you rewrite it?',
+      prompt: 'Non-technical users panic and file support tickets when they see the toast below. How should you rewrite it?',
+      exhibit: {
+        kind: 'toast',
+        label: 'Production Error Toast',
+        code: 'ERR_409_STATE',
+        message: 'OAuth2 PKCE code_verifier mismatch during token exchange callback.'
+      },
       options: [
         'Write plain English: "Sign-in expired. Click Retry to sign in again." and log the technical code behind the scenes.',
         'Link users directly to the RFC 7636 specification for PKCE.',
@@ -225,26 +343,74 @@
     },
     {
       biasName: 'Curiosity Gap',
-      type: 'spot',
-      contextTag: 'Email Subject Line',
-      prompt: 'An email titled "The 1 pricing mistake costing SaaS teams 22% of revenue" gets triple the open rate of "Q3 SaaS Pricing Benchmark Report."',
-      explanation: 'Highlighting a specific gap between what the reader knows and wants to know compels them to click to close it.'
+      type: 'ab',
+      contextTag: 'Email Subject Line · A/B Test',
+      prompt: 'A B2B newsletter tested two subject lines for the exact same article. Which one earned 3x the open rate?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: 'Q3 SaaS Pricing Benchmark Report',
+          body: 'Read our annual analysis of pricing tiers across 400 software companies.',
+          cta: 'Standard summary'
+        },
+        {
+          tag: 'Variant B',
+          headline: 'The 1 pricing mistake costing SaaS teams 22% of revenue',
+          body: 'Most teams miss this single line on their checkout page…',
+          cta: 'Open information gap'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '3.1x email open rate',
+      explanation: 'Curiosity Gap highlights a specific slice of missing knowledge, creating an itch readers click to close.'
     },
 
     // ── TIME ──
     {
       biasName: 'Default Bias',
-      type: 'spot',
-      contextTag: 'Workplace Benefits',
-      prompt: 'When a company switches its 401(k) retirement plan from opt-in to automatic opt-out enrollment, employee participation jumps from 42% to 91% overnight.',
-      explanation: 'Most people stick with the pre-selected default rather than expending effort to change it.'
+      type: 'ab',
+      contextTag: '401(k) Enrollment · A/B Test',
+      prompt: 'An HR team tested two onboarding enrollment designs for the exact same retirement plan. Which produced 91% participation?',
+      variants: [
+        {
+          tag: 'Variant A (Opt-In)',
+          headline: '☐ Enroll me in the 401(k) plan',
+          body: 'Check this box if you would like to contribute 5% of your paycheck.',
+          cta: 'Requires action to join'
+        },
+        {
+          tag: 'Variant B (Opt-Out)',
+          headline: '☑ Automatically enrolled (5%)',
+          body: 'You are enrolled by default. Uncheck at any time if you prefer to opt out.',
+          cta: 'Pre-selected default'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '91% vs 42% participation',
+      explanation: 'Default Bias means most people stick with the pre-selected option rather than expending effort to switch.'
     },
     {
       biasName: 'Loss Aversion',
-      type: 'spot',
-      contextTag: 'Trial Conversion',
-      prompt: 'A reminder saying "Your saved workspace and 12 custom templates expire in 48 hours" converts twice as many trial users as "Upgrade today to unlock Pro features."',
-      explanation: 'The pain of losing something you already have weighs roughly twice as heavily as an equivalent gain.'
+      type: 'ab',
+      contextTag: 'Trial Expiration · A/B Test',
+      prompt: 'A SaaS app tested two day-12 trial reminder emails. Which one converted twice as many paid subscribers?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: 'Upgrade today to unlock Pro features',
+          body: 'Get unlimited exports, priority support, and custom domains.',
+          cta: 'Gain framing'
+        },
+        {
+          tag: 'Variant B',
+          headline: 'Your saved workspace & 12 templates expire in 48h',
+          body: 'Keep the projects you already built before your trial locks Friday.',
+          cta: 'Loss framing'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '2.1x trial-to-paid conversion',
+      explanation: 'Loss Aversion: the pain of losing something you already built weighs roughly twice as heavily as gaining new features.'
     },
     {
       biasName: 'Commitment & Consistency',
@@ -264,7 +430,14 @@
       biasName: 'Reactance',
       type: 'move',
       contextTag: 'Newsletter Modal',
-      prompt: 'A full-screen popup blocks reading after 3 seconds with a tiny dismiss link reading "No thanks, I prefer staying uninformed." Bounce rates spike. What is the ethical fix?',
+      prompt: 'Readers hit this blocking modal 3 seconds after landing on an article, and bounce rates spike. What is the ethical fix?',
+      exhibit: {
+        kind: 'modal',
+        label: '3-Second Blocking Popup',
+        headline: 'WAIT! Subscribe to our Growth Digest',
+        primary: 'YES, MAKE ME SMARTER',
+        secondary: 'No thanks, I prefer staying uninformed'
+      },
       options: [
         'Trigger a non-blocking inline prompt after the reader finishes the article, with a respectful "Maybe later" option.',
         'Remove the close button completely so readers must enter an email.',
@@ -276,17 +449,49 @@
     },
     {
       biasName: 'Labor Illusion',
-      type: 'spot',
-      contextTag: 'Search Experience',
-      prompt: 'A travel aggregator displays a 2-second animated checklist ("Checking 48 airlines… Comparing 1,240 fares…") even though results are cached. Users rate the results as more trustworthy than instant loads.',
-      explanation: 'Seeing visible effort behind the scenes increases perceived value and confidence in the outcome.'
+      type: 'ab',
+      contextTag: 'Travel Search · A/B Test',
+      prompt: 'Results are cached and ready in 80ms. A travel site tests showing results instantly vs. a 2-second animated scan. Which scored higher on user trust and booking?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: 'Instant Load (80ms)',
+          body: 'Page flashes straight to a list of 40 flight prices with zero transition.',
+          cta: 'Fastest raw speed'
+        },
+        {
+          tag: 'Variant B',
+          headline: 'Visible Search Progress (2.0s)',
+          body: '✓ Scanning 48 airlines… ✓ Comparing 1,240 fares… ✓ Filtering hidden fees…',
+          cta: 'Shows work in progress'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '+19% trust & booking intent',
+      explanation: 'Labor Illusion: seeing transparent effort behind the scenes makes users value and trust the outcome significantly more.'
     },
     {
       biasName: 'Hyperbolic Discounting',
-      type: 'spot',
-      contextTag: 'Promotions',
-      prompt: 'Shoppers overwhelmingly choose "$15 off right now" over "$25 credit toward an order 3 months from now," even though the future reward is larger.',
-      explanation: 'People heavily discount future rewards and strongly prefer smaller immediate payoffs.'
+      type: 'ab',
+      contextTag: 'Checkout Promo · A/B Test',
+      prompt: 'Shoppers at checkout are offered a choice of reward. Which offer was chosen overwhelmingly more often?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: '$15 Off Right Now',
+          body: 'Applied instantly to today’s cart total.',
+          cta: 'Immediate smaller payoff'
+        },
+        {
+          tag: 'Variant B',
+          headline: '$25 Store Credit in 90 Days',
+          body: 'Larger dollar reward emailed to you in 3 months.',
+          cta: 'Delayed larger payoff'
+        }
+      ],
+      answerIndex: 0,
+      resultStat: '78% picked instant $15',
+      explanation: 'Hyperbolic Discounting causes people to steeply discount future rewards and strongly prefer smaller immediate payoffs.'
     },
     {
       biasName: 'Decision Fatigue',
@@ -308,7 +513,14 @@
       biasName: 'Zeigarnik Effect',
       type: 'spot',
       contextTag: 'Profile Setup',
-      prompt: 'A profile banner shows "Profile strength: 75% — Add 1 project to complete." Users feel a nagging pull to finish the last step so the loop feels closed.',
+      prompt: 'Users see this widget at the top of their dashboard and feel a nagging pull to finish the final step so the loop feels closed.',
+      exhibit: {
+        kind: 'progress',
+        label: 'Account Completion Banner',
+        title: 'Profile strength: 75%',
+        percent: 75,
+        subline: 'Add 1 project to reach 100% All-Star status'
+      },
       explanation: 'Unfinished tasks stay active in memory and create tension that motivates completion.'
     },
     {
@@ -322,7 +534,13 @@
       biasName: 'Chunking',
       type: 'move',
       contextTag: 'Verification Input',
-      prompt: 'Users frequently mistype 16-digit license keys displayed as a single unbroken string like `8F3A9C2D1B4E7A0F`. What is the simplest improvement?',
+      prompt: 'Users frequently mistype 16-digit license keys displayed like the exhibit below. What is the simplest improvement?',
+      exhibit: {
+        kind: 'code',
+        label: 'Current License Key Display',
+        value: '8F3A9C2D1B4E7A0F',
+        meta: 'Error rate on manual entry: 31%'
+      },
       options: [
         'Group the key into 4-character chunks (`8F3A - 9C2D - 1B4E - 7A0F`) and add a one-click Copy button.',
         'Make the unbroken 16-character string larger and bold.',
@@ -334,17 +552,49 @@
     },
     {
       biasName: 'Picture Superiority Effect',
-      type: 'spot',
-      contextTag: 'Feature Changelog',
-      prompt: 'A release note with a 5-second annotated screenshot gets 4x more feature adoption than a 3-paragraph text description of the same capability.',
-      explanation: 'Visuals are processed faster and recalled far more reliably than text alone.'
+      type: 'ab',
+      contextTag: 'Changelog · A/B Test',
+      prompt: 'A product team announces a new keyboard command feature in two release-note formats. Which earned 4x more feature adoption?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: '3-Paragraph Technical Summary',
+          body: 'Detailed prose explaining shortcuts, syntax, and workflow benefits.',
+          cta: 'Text-only release note'
+        },
+        {
+          tag: 'Variant B',
+          headline: 'Annotated 5-Second Visual Preview',
+          body: 'One crisp callout graphic showing ⌘K highlighting the exact action.',
+          cta: 'Visual-first release note'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '4.0x feature adoption',
+      explanation: 'Picture Superiority Effect: visuals are processed faster and recalled far more reliably than text alone.'
     },
     {
       biasName: 'Serial Position Effect',
-      type: 'spot',
-      contextTag: 'Pitch Deck',
-      prompt: 'After a 10-bullet feature list presentation, investors accurately recall bullet #1 and bullet #10, but almost nobody remembers bullets #4 through #7.',
-      explanation: 'People remember the first (primacy) and last (recency) items in a sequence best while forgetting the middle.'
+      type: 'ab',
+      contextTag: 'Mobile Nav · A/B Test',
+      prompt: 'In a 5-tab mobile bottom bar, you want users to remember and tap "Explore" most often. Which placement wins recall?',
+      variants: [
+        {
+          tag: 'Variant A',
+          headline: 'Position #3 (Buried Middle)',
+          body: 'Home · Inbox · [Explore] · Saved · Profile',
+          cta: 'Middle of sequence'
+        },
+        {
+          tag: 'Variant B',
+          headline: 'Position #1 or #5 (Edge Anchor)',
+          body: '[Explore] · Inbox · Feed · Saved · Profile',
+          cta: 'First / last edge slot'
+        }
+      ],
+      answerIndex: 1,
+      resultStat: '+38% recall & tap-through',
+      explanation: 'Serial Position Effect: people remember the first (primacy) and last (recency) items in a sequence best while forgetting the middle.'
     },
     {
       biasName: 'Negativity Bias',
@@ -361,7 +611,7 @@
       title: 'Must-Know Bootcamp',
       emoji: '⭐',
       desc: 'Master the 20 highest-leverage cognitive biases.',
-      color: 'var(--accent)',
+      color: 'var(--accent-text)',
       filter: b => Boolean(b.star)
     },
     {
@@ -404,8 +654,12 @@
       xp: 0,
       bestStreak: 0,
       bestEndless: 0,
+      bestBlitz: 0,
       dailyDoneDate: '',
-      completedMissions: {}
+      dailyStreak: 0,
+      muted: false,
+      completedMissions: {},
+      missionStars: {}
     };
   }
 
@@ -420,6 +674,10 @@
         completedMissions:
           parsed && parsed.completedMissions && typeof parsed.completedMissions === 'object'
             ? parsed.completedMissions
+            : {},
+        missionStars:
+          parsed && parsed.missionStars && typeof parsed.missionStars === 'object'
+            ? parsed.missionStars
             : {}
       };
     } catch {
@@ -437,8 +695,196 @@
 
   let gameState = loadGameState();
 
-  /* ── Active Session State ── */
-  let session = null; // { mode, title, modeId, queue, index, hearts, streak, sessionXp, correctCount, answered, usedHint, eliminated, isDaily, endlessSeen }
+  /* ── Active Session & Timer State ── */
+  let session = null;
+  let speedInterval = null;
+  let blitzInterval = null;
+  let blitzAdvanceTimeout = null;
+  let audioCtx = null;
+
+  /* ── Micro Web Audio Synthesizer (Zero-Dependency, Streak-Scaled) ── */
+  function getAudioCtx() {
+    if (gameState.muted) return null;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function playTone(freq, startOffset, duration, volume, type = 'sine') {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0008, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
+  function playGameSound(kind, streak = 1) {
+    if (gameState.muted) return;
+    if (kind === 'correct') {
+      // Pitch ascends cleanly with streak combo
+      const semitoneBoost = Math.min(streak - 1, 6);
+      const ratio = Math.pow(2, semitoneBoost / 12);
+      playTone(440 * ratio, 0, 0.16, 0.055, 'sine');
+      playTone(554.37 * ratio, 0.06, 0.24, 0.065, 'sine');
+      if (streak >= 3) {
+        playTone(659.25 * ratio, 0.12, 0.3, 0.06, 'triangle');
+      }
+    } else if (kind === 'wrong') {
+      playTone(210, 0, 0.14, 0.055, 'triangle');
+      playTone(165, 0.09, 0.22, 0.05, 'triangle');
+    } else if (kind === 'click') {
+      playTone(620, 0, 0.06, 0.03, 'sine');
+    } else if (kind === 'tick') {
+      playTone(760, 0, 0.05, 0.022, 'sine');
+    }
+  }
+
+  function toggleMute() {
+    gameState.muted = !gameState.muted;
+    saveGameState();
+    if (!gameState.muted) playGameSound('click');
+    if (session) renderGameArena();
+    else renderGameHub();
+  }
+
+  /* ── Timer Lifecycle Management ── */
+  function clearTimers() {
+    if (speedInterval) {
+      clearInterval(speedInterval);
+      speedInterval = null;
+    }
+    if (blitzInterval) {
+      clearInterval(blitzInterval);
+      blitzInterval = null;
+    }
+    if (blitzAdvanceTimeout) {
+      clearTimeout(blitzAdvanceTimeout);
+      blitzAdvanceTimeout = null;
+    }
+  }
+
+  function isGameVisible() {
+    const el = document.getElementById('gameView');
+    return Boolean(el && el.style.display !== 'none');
+  }
+
+  function startSpeedBonusTimer() {
+    if (speedInterval) {
+      clearInterval(speedInterval);
+      speedInterval = null;
+    }
+    if (!session || session.mode === 'blitz' || session.answered) return;
+
+    session.speedRemainingMs = session.speedRemainingMs ?? SPEED_WINDOW_MS;
+    let lastTick = performance.now();
+
+    speedInterval = setInterval(() => {
+      if (!session || session.answered) {
+        clearInterval(speedInterval);
+        speedInterval = null;
+        return;
+      }
+      if (!isGameVisible()) {
+        lastTick = performance.now();
+        return;
+      }
+      const now = performance.now();
+      const dt = now - lastTick;
+      lastTick = now;
+      session.speedRemainingMs = Math.max(0, session.speedRemainingMs - dt);
+
+      const pct = (session.speedRemainingMs / SPEED_WINDOW_MS) * 100;
+      const bonus = Math.ceil((session.speedRemainingMs / SPEED_WINDOW_MS) * SPEED_BONUS_MAX);
+      const fill = document.getElementById('gameSpeedFill');
+      const label = document.getElementById('gameSpeedLabel');
+      const valueEl = document.getElementById('gameSpeedValue');
+      if (fill) {
+        fill.style.width = `${pct.toFixed(1)}%`;
+        fill.classList.toggle('is-low', pct < 25);
+      }
+      if (bonus > 0 && valueEl) {
+        valueEl.textContent = `Fast-Draw +${bonus} XP`;
+      } else if (bonus <= 0 && label) {
+        label.textContent = 'No rush — take your time';
+      }
+      if (session.speedRemainingMs <= 0) {
+        clearInterval(speedInterval);
+        speedInterval = null;
+      }
+    }, 80);
+  }
+
+  function startBlitzTimer() {
+    if (blitzInterval) {
+      clearInterval(blitzInterval);
+      blitzInterval = null;
+    }
+    if (!session || session.mode !== 'blitz') return;
+
+    let lastTick = performance.now();
+    let lastWholeSec = Math.ceil(session.blitzRemainingMs / 1000);
+
+    blitzInterval = setInterval(() => {
+      if (!session || session.mode !== 'blitz') {
+        clearInterval(blitzInterval);
+        blitzInterval = null;
+        return;
+      }
+      if (!isGameVisible()) {
+        lastTick = performance.now();
+        return;
+      }
+      const now = performance.now();
+      const dt = now - lastTick;
+      lastTick = now;
+      session.blitzRemainingMs = Math.max(0, session.blitzRemainingMs - dt);
+
+      const wholeSec = Math.ceil(session.blitzRemainingMs / 1000);
+      if (wholeSec !== lastWholeSec) {
+        lastWholeSec = wholeSec;
+        if (wholeSec > 0 && wholeSec <= 5) playGameSound('tick');
+      }
+
+      const timerEl = document.getElementById('gameBlitzTimer');
+      const secEl = document.getElementById('gameBlitzSec');
+      const barEl = document.getElementById('gameSpeedFill');
+      if (secEl) secEl.textContent = `${wholeSec}s`;
+      if (timerEl) {
+        timerEl.classList.toggle('is-urgent', wholeSec <= 10);
+      }
+      if (barEl) {
+        const pct = Math.min(100, (session.blitzRemainingMs / (BLITZ_DURATION_SEC * 1000)) * 100);
+        barEl.style.width = `${pct.toFixed(1)}%`;
+        barEl.classList.toggle('is-low', wholeSec <= 10);
+      }
+
+      if (session.blitzRemainingMs <= 0) {
+        clearTimers();
+        finishSession(session.correctCount > 0);
+      }
+    }, 100);
+  }
 
   /* ── Helpers ── */
   function getLocalDateKey(d = new Date()) {
@@ -446,6 +892,12 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
+  }
+
+  function getYesterdayDateKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateKey(d);
   }
 
   function hashString(str) {
@@ -466,12 +918,24 @@
     return copy;
   }
 
-  function getDetectiveRank(xp) {
-    if (xp >= 2000) return { label: 'Master Detective', emoji: '🏆' };
-    if (xp >= 1000) return { label: 'Lead Analyst', emoji: '🎯' };
-    if (xp >= 450)  return { label: 'Field Investigator', emoji: '⚡' };
-    if (xp >= 150)  return { label: 'Junior Sleuth', emoji: '🔍' };
-    return { label: 'Rookie', emoji: '🌱' };
+  function getRankInfo(xp) {
+    let idx = 0;
+    for (let i = 0; i < RANKS.length; i++) {
+      if (xp >= RANKS[i].minXp) idx = i;
+    }
+    const current = RANKS[idx];
+    const next = RANKS[idx + 1] || null;
+    const pct = next
+      ? Math.min(100, Math.round(((xp - current.minXp) / (next.minXp - current.minXp)) * 100))
+      : 100;
+    return { current, next, pct, xpToNext: next ? next.minXp - xp : 0 };
+  }
+
+  function getComboLabel(streak) {
+    if (streak >= 5) return 'UNSTOPPABLE';
+    if (streak >= 3) return 'ON FIRE';
+    if (streak >= 2) return 'COMBO';
+    return '';
   }
 
   function getDistractors(bias, count = 3) {
@@ -505,6 +969,7 @@
       isHandcrafted: true,
       contextTag: scenario.contextTag,
       prompt: scenario.prompt,
+      exhibit: scenario.exhibit || null,
       options: rawOptions,
       answerIndex: rawOptions.findIndex(o => o.isCorrect),
       explanation: scenario.explanation
@@ -524,8 +989,35 @@
       isHandcrafted: true,
       contextTag: scenario.contextTag,
       prompt: scenario.prompt,
+      exhibit: scenario.exhibit || null,
       options: shuffled,
       answerIndex: shuffled.findIndex(o => o.isCorrect),
+      explanation: scenario.explanation
+    };
+  }
+
+  function buildAbQuestionFromScenario(scenario, bias) {
+    const shouldSwap = Math.random() < 0.5;
+    const raw = scenario.variants.map((v, idx) => ({
+      ...v,
+      isCorrect: idx === scenario.answerIndex
+    }));
+    const ordered = shouldSwap ? [raw[1], raw[0]] : [raw[0], raw[1]];
+    // Re-label Variant A / Variant B cleanly after randomizing order
+    const labeled = ordered.map((v, i) => ({
+      ...v,
+      tag: i === 0 ? 'Variant A' : 'Variant B',
+      label: v.headline
+    }));
+    return {
+      bias,
+      type: 'ab',
+      isHandcrafted: true,
+      contextTag: scenario.contextTag,
+      prompt: scenario.prompt,
+      resultStat: scenario.resultStat,
+      options: labeled,
+      answerIndex: labeled.findIndex(o => o.isCorrect),
       explanation: scenario.explanation
     };
   }
@@ -545,6 +1037,7 @@
       isHandcrafted: false,
       contextTag: `${stage ? stage.label : 'Field'} Case`,
       prompt: `A team applies this rule: "${clue}" — because ${principle.charAt(0).toLowerCase() + principle.slice(1)}. Which cognitive bias are they accounting for?`,
+      exhibit: null,
       options: rawOptions,
       answerIndex: rawOptions.findIndex(o => o.isCorrect),
       explanation: `${bias.name}: ${bias.oneliner}.`
@@ -556,9 +1049,9 @@
     if (matches.length) {
       let pick = preferredType ? matches.find(s => s.type === preferredType) : null;
       if (!pick) pick = matches[Math.floor(Math.random() * matches.length)];
-      return pick.type === 'move'
-        ? buildMoveQuestionFromScenario(pick, bias)
-        : buildSpotQuestionFromScenario(pick, bias);
+      if (pick.type === 'ab') return buildAbQuestionFromScenario(pick, bias);
+      if (pick.type === 'move') return buildMoveQuestionFromScenario(pick, bias);
+      return buildSpotQuestionFromScenario(pick, bias);
     }
     return buildDynamicSpotQuestion(bias);
   }
@@ -589,33 +1082,186 @@
     }
   }
 
-  /* ── Session Launchers ── */
-  function startDailyCase() {
-    const daily = getDailyScenario();
-    const question =
-      daily.scenario.type === 'move'
-        ? buildMoveQuestionFromScenario(daily.scenario, daily.bias)
-        : buildSpotQuestionFromScenario(daily.scenario, daily.bias);
+  /* ── Visual Exhibit Renderer ── */
+  function renderExhibitHTML(exhibit) {
+    if (!exhibit) return '';
 
-    session = {
-      mode: 'daily',
-      modeId: 'daily',
-      title: 'Daily Case',
-      queue: [question],
+    if (exhibit.kind === 'pricing') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-pricing">
+            ${exhibit.tiers.map(t => `
+              <div class="game-exhibit-tier ${t.highlight ? 'is-featured' : ''} ${t.dim ? 'is-dim' : ''}">
+                <div class="game-exhibit-tier-name">${escapeHTML(t.name)}</div>
+                <div class="game-exhibit-tier-price">${escapeHTML(t.price)}</div>
+                <div class="game-exhibit-tier-sub">${escapeHTML(t.sub)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'priceTag') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-tag">
+            <div class="game-exhibit-tag-item">${escapeHTML(exhibit.item)}</div>
+            <div class="game-exhibit-tag-prices">
+              <span class="game-exhibit-old">${escapeHTML(exhibit.oldPrice)}</span>
+              <span class="game-exhibit-new">${escapeHTML(exhibit.newPrice)}</span>
+              <span class="game-exhibit-badge">${escapeHTML(exhibit.badge)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'pills') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-pills">
+            ${exhibit.items.map(item => `<span class="game-exhibit-pill">${escapeHTML(item)}</span>`).join('')}
+          </div>
+          <div class="game-exhibit-foot">${escapeHTML(exhibit.footer)}</div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'widget') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-widget is-${exhibit.accent || 'accent'}">
+            <div class="game-exhibit-widget-head">${escapeHTML(exhibit.headline)}</div>
+            <div class="game-exhibit-widget-sub">${escapeHTML(exhibit.subline)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'banner') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-banner">${escapeHTML(exhibit.text)}</div>
+          <div class="game-exhibit-foot">${escapeHTML(exhibit.meta)}</div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'toast') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-toast">
+            <span class="game-exhibit-toast-code">${escapeHTML(exhibit.code)}</span>
+            <span>${escapeHTML(exhibit.message)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'modal') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-modal">
+            <div class="game-exhibit-modal-title">${escapeHTML(exhibit.headline)}</div>
+            <div class="game-exhibit-modal-cta">${escapeHTML(exhibit.primary)}</div>
+            <div class="game-exhibit-modal-shame">${escapeHTML(exhibit.secondary)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'progress') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-progress">
+            <div class="game-exhibit-progress-row">
+              <strong>${escapeHTML(exhibit.title)}</strong>
+              <span>${exhibit.percent}%</span>
+            </div>
+            <div class="game-exhibit-progress-track">
+              <div class="game-exhibit-progress-fill" style="width:${exhibit.percent}%"></div>
+            </div>
+            <div class="game-exhibit-foot">${escapeHTML(exhibit.subline)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (exhibit.kind === 'code') {
+      return `
+        <div class="game-exhibit">
+          <div class="game-exhibit-bar"><span>EXHIBIT</span><span>${escapeHTML(exhibit.label)}</span></div>
+          <div class="game-exhibit-code">${escapeHTML(exhibit.value)}</div>
+          <div class="game-exhibit-foot">${escapeHTML(exhibit.meta)}</div>
+        </div>
+      `;
+    }
+
+    return '';
+  }
+
+  /* ── Session Launchers ── */
+  function createBaseSession(overrides) {
+    clearTimers();
+    return {
+      mode: 'mission',
+      modeId: '',
+      title: '',
+      queue: [],
       index: 0,
-      hearts: 1,
-      maxHearts: 1,
+      hearts: MAX_HEARTS,
+      maxHearts: MAX_HEARTS,
       streak: 0,
+      bestRunStreak: 0,
       sessionXp: 0,
+      lastEarnedXp: 0,
+      lastSpeedXp: 0,
       correctCount: 0,
       answered: false,
       selectedIndex: -1,
       usedHint: false,
+      usedClue: false,
+      wagerActive: false,
       eliminated: new Set(),
+      results: [], // array of 'correct' | 'wrong' per completed case
       newlyLearned: [],
-      isDaily: true
+      isDaily: false,
+      speedRemainingMs: SPEED_WINDOW_MS,
+      blitzRemainingMs: BLITZ_DURATION_SEC * 1000,
+      blitzTimeBonusFlash: false,
+      ...overrides
     };
+  }
+
+  function startDailyCase() {
+    const daily = getDailyScenario();
+    const question =
+      daily.scenario.type === 'ab'
+        ? buildAbQuestionFromScenario(daily.scenario, daily.bias)
+        : daily.scenario.type === 'move'
+          ? buildMoveQuestionFromScenario(daily.scenario, daily.bias)
+          : buildSpotQuestionFromScenario(daily.scenario, daily.bias);
+
+    session = createBaseSession({
+      mode: 'daily',
+      modeId: 'daily',
+      title: 'Daily Case',
+      queue: [question],
+      hearts: 1,
+      maxHearts: 1,
+      isDaily: true
+    });
     renderGameArena();
+    startSpeedBonusTimer();
   }
 
   function startMission(missionId) {
@@ -631,76 +1277,110 @@
     const dynPool = shuffle(pool.filter(b => !handcraftedNames.has(b.name)));
 
     const selectedBiases = [...hcUnlearned, ...hcLearned, ...dynPool].slice(0, MISSION_LENGTH);
-    const queue = selectedBiases.map((bias, i) =>
-      buildQuestionForBias(bias, i % 2 === 1 ? 'move' : 'spot')
-    );
+    // Mix question types across the 5 cases so every mission feels varied
+    const typeCycle = ['spot', 'ab', 'move', 'spot', 'ab'];
+    const queue = selectedBiases.map((bias, i) => {
+      const q = buildQuestionForBias(bias, typeCycle[i % typeCycle.length]);
+      if (i === MISSION_LENGTH - 1) q.isBoss = true;
+      return q;
+    });
 
-    session = {
+    session = createBaseSession({
       mode: 'mission',
       modeId: mission.id,
       title: mission.title,
-      queue,
-      index: 0,
-      hearts: MAX_HEARTS,
-      maxHearts: MAX_HEARTS,
-      streak: 0,
-      sessionXp: 0,
-      correctCount: 0,
-      answered: false,
-      selectedIndex: -1,
-      usedHint: false,
-      eliminated: new Set(),
-      newlyLearned: [],
-      isDaily: false
-    };
+      queue
+    });
     renderGameArena();
+    startSpeedBonusTimer();
   }
 
-  function nextEndlessQuestion(seenNames) {
-    const remaining = BIASES.filter(b => !seenNames.has(b.name));
-    const pool = remaining.length ? remaining : BIASES;
+  function nextPoolQuestion(seenNames, preferFast = false) {
+    const sourceBiases = preferFast
+      ? BIASES.filter(b => HANDCRAFTED_SCENARIOS.some(s => s.biasName === b.name && s.type !== 'move'))
+      : BIASES;
+    const remaining = sourceBiases.filter(b => !seenNames.has(b.name));
+    const pool = remaining.length ? remaining : sourceBiases;
     if (!remaining.length) seenNames.clear();
     const pick = pool[Math.floor(Math.random() * pool.length)];
     seenNames.add(pick.name);
-    const preferMove = seenNames.size % 2 === 0;
-    return buildQuestionForBias(pick, preferMove ? 'move' : 'spot');
+
+    if (preferFast) {
+      const matches = HANDCRAFTED_SCENARIOS.filter(s => s.biasName === pick.name && s.type !== 'move');
+      if (matches.length) {
+        const sc = matches[Math.floor(Math.random() * matches.length)];
+        return sc.type === 'ab'
+          ? buildAbQuestionFromScenario(sc, pick)
+          : buildSpotQuestionFromScenario(sc, pick);
+      }
+      return buildDynamicSpotQuestion(pick);
+    }
+
+    const cycle = ['spot', 'ab', 'move'];
+    return buildQuestionForBias(pick, cycle[seenNames.size % cycle.length]);
   }
 
   function startEndless() {
     const seen = new Set();
-    const firstQ = nextEndlessQuestion(seen);
-    session = {
+    const firstQ = nextPoolQuestion(seen, false);
+    session = createBaseSession({
       mode: 'endless',
       modeId: 'endless',
       title: 'Endless Mix',
       queue: [firstQ],
-      index: 0,
-      hearts: MAX_HEARTS,
-      maxHearts: MAX_HEARTS,
-      streak: 0,
-      sessionXp: 0,
-      correctCount: 0,
-      answered: false,
-      selectedIndex: -1,
-      usedHint: false,
-      eliminated: new Set(),
-      newlyLearned: [],
-      isDaily: false,
       endlessSeen: seen
-    };
+    });
     renderGameArena();
+    startSpeedBonusTimer();
+  }
+
+  function startBlitz() {
+    const seen = new Set();
+    const firstQ = nextPoolQuestion(seen, true);
+    session = createBaseSession({
+      mode: 'blitz',
+      modeId: 'blitz',
+      title: '60s Blitz',
+      queue: [firstQ],
+      hearts: 0,
+      maxHearts: 0,
+      blitzRemainingMs: BLITZ_DURATION_SEC * 1000,
+      endlessSeen: seen
+    });
+    renderGameArena();
+    startBlitzTimer();
   }
 
   /* ── Gameplay Actions ── */
+  function useStageClue() {
+    if (!session || session.answered || session.usedClue) return;
+    session.usedClue = true;
+    session.wagerActive = false;
+    playGameSound('click');
+    renderGameArena();
+  }
+
   function useHint() {
     if (!session || session.answered || session.usedHint) return;
     const q = session.queue[session.index];
+    if (q.options.length <= 2) return;
     const wrongIndices = q.options
       .map((_, i) => i)
       .filter(i => i !== q.answerIndex);
     const toEliminate = shuffle(wrongIndices).slice(0, 2);
     session.usedHint = true;
+    session.wagerActive = false;
     session.eliminated = new Set(toEliminate);
+    playGameSound('click');
+    renderGameArena();
+  }
+
+  function toggleWager() {
+    if (!session || session.answered) return;
+    if (session.mode === 'daily' || session.mode === 'blitz') return;
+    if (session.hearts < 2 || session.usedHint || session.usedClue) return;
+    session.wagerActive = !session.wagerActive;
+    playGameSound('click');
     renderGameArena();
   }
 
@@ -708,71 +1388,137 @@
     if (!session || session.answered) return;
     if (session.eliminated.has(choiceIdx)) return;
 
+    if (speedInterval) {
+      clearInterval(speedInterval);
+      speedInterval = null;
+    }
+
     const q = session.queue[session.index];
     const isCorrect = choiceIdx === q.answerIndex;
     session.answered = true;
     session.selectedIndex = choiceIdx;
+    session.results.push(isCorrect ? 'correct' : 'wrong');
+    session.blitzTimeBonusFlash = false;
 
     if (isCorrect) {
       session.correctCount += 1;
       session.streak += 1;
+      if (session.streak > session.bestRunStreak) session.bestRunStreak = session.streak;
+
       const mult = 1 + Math.min(session.streak - 1, 4) * 0.25;
-      let earned = Math.round(BASE_XP * mult);
-      if (session.usedHint) earned = Math.round(earned * 0.5);
-      if (session.isDaily && gameState.dailyDoneDate !== getLocalDateKey()) {
-        earned += DAILY_BONUS_XP;
+      const bossMult = q.isBoss ? 2 : 1;
+      const wagerMult = session.wagerActive ? 2 : 1;
+      let earned = Math.round(BASE_XP * mult * bossMult * wagerMult);
+
+      // Fast-Draw speed bonus (non-blitz modes)
+      let speedXp = 0;
+      if (session.mode !== 'blitz' && session.speedRemainingMs > 0) {
+        speedXp = Math.ceil((session.speedRemainingMs / SPEED_WINDOW_MS) * SPEED_BONUS_MAX);
+        earned += speedXp;
       }
+
+      if (session.usedHint) earned = Math.round(earned * 0.5);
+      else if (session.usedClue) earned = Math.round(earned * 0.75);
+
+      const today = getLocalDateKey();
+      if (session.isDaily && gameState.dailyDoneDate !== today) {
+        earned += DAILY_BONUS_XP;
+        const wasYesterday = gameState.dailyDoneDate === getYesterdayDateKey();
+        gameState.dailyStreak = wasYesterday ? (gameState.dailyStreak || 0) + 1 : 1;
+      }
+
+      // Blitz streak time bonus every 3 consecutive solves
+      if (session.mode === 'blitz' && session.streak > 0 && session.streak % 3 === 0) {
+        session.blitzRemainingMs = Math.min(
+          BLITZ_DURATION_SEC * 1000,
+          session.blitzRemainingMs + BLITZ_STREAK_BONUS_SEC * 1000
+        );
+        session.blitzTimeBonusFlash = true;
+      }
+
       session.sessionXp += earned;
       session.lastEarnedXp = earned;
+      session.lastSpeedXp = speedXp;
       gameState.xp += earned;
+
       if (session.streak > gameState.bestStreak) gameState.bestStreak = session.streak;
       if (session.mode === 'endless' && session.correctCount > gameState.bestEndless) {
         gameState.bestEndless = session.correctCount;
       }
+      if (session.mode === 'blitz' && session.correctCount > gameState.bestBlitz) {
+        gameState.bestBlitz = session.correctCount;
+      }
 
-      // Silent auto-learn sync with existing 0/106 progress bar & Mastery Lab
       if (typeof markBiasLearned === 'function') {
         const added = markBiasLearned(q.bias.name, { silent: true });
         if (added) session.newlyLearned.push(q.bias.name);
       }
 
       if (session.isDaily) {
-        gameState.dailyDoneDate = getLocalDateKey();
+        gameState.dailyDoneDate = today;
       }
       saveGameState();
       updateSidebarGameBadge();
+      playGameSound('correct', session.streak);
     } else {
       session.streak = 0;
-      session.hearts = Math.max(0, session.hearts - 1);
-      session.lastEarnedXp = 0;
-      if (session.isDaily) {
-        gameState.dailyDoneDate = getLocalDateKey();
-        saveGameState();
-        updateSidebarGameBadge();
+      const heartCost = session.wagerActive ? 2 : 1;
+      if (session.maxHearts > 0) {
+        session.hearts = Math.max(0, session.hearts - heartCost);
       }
+      session.lastEarnedXp = 0;
+      session.lastSpeedXp = 0;
+      if (session.isDaily) {
+        const today = getLocalDateKey();
+        if (gameState.dailyDoneDate !== today) {
+          gameState.dailyStreak = 0;
+          gameState.dailyDoneDate = today;
+          saveGameState();
+          updateSidebarGameBadge();
+        }
+      }
+      playGameSound('wrong');
     }
 
     renderGameArena();
+
+    // Blitz mode auto-advances briskly so the sprint stays electric
+    if (session.mode === 'blitz' && session.blitzRemainingMs > 0) {
+      blitzAdvanceTimeout = setTimeout(() => {
+        if (session && session.mode === 'blitz' && session.answered && session.blitzRemainingMs > 0) {
+          advanceQuestion();
+        }
+      }, isCorrect ? 750 : 1250);
+    }
   }
 
   function advanceQuestion() {
     if (!session || !session.answered) return;
+    if (blitzAdvanceTimeout) {
+      clearTimeout(blitzAdvanceTimeout);
+      blitzAdvanceTimeout = null;
+    }
 
-    const outOfHearts = session.hearts <= 0;
+    const outOfHearts = session.maxHearts > 0 && session.hearts <= 0;
     if (outOfHearts) {
       finishSession(false);
       return;
     }
 
-    if (session.mode === 'endless') {
-      const nextQ = nextEndlessQuestion(session.endlessSeen);
+    if (session.mode === 'endless' || session.mode === 'blitz') {
+      const nextQ = nextPoolQuestion(session.endlessSeen, session.mode === 'blitz');
       session.queue.push(nextQ);
       session.index += 1;
       session.answered = false;
       session.selectedIndex = -1;
       session.usedHint = false;
+      session.usedClue = false;
+      session.wagerActive = false;
       session.eliminated = new Set();
+      session.speedRemainingMs = SPEED_WINDOW_MS;
+      session.blitzTimeBonusFlash = false;
       renderGameArena();
+      if (session.mode !== 'blitz') startSpeedBonusTimer();
       return;
     }
 
@@ -785,46 +1531,92 @@
     session.answered = false;
     session.selectedIndex = -1;
     session.usedHint = false;
+    session.usedClue = false;
+    session.wagerActive = false;
     session.eliminated = new Set();
+    session.speedRemainingMs = SPEED_WINDOW_MS;
     renderGameArena();
+    startSpeedBonusTimer();
+  }
+
+  function computeMissionStars(correctCount, total) {
+    if (correctCount >= total) return 3;
+    if (correctCount >= total - 1) return 2;
+    return 1;
   }
 
   function finishSession(won) {
     if (!session) return;
+    clearTimers();
+
+    let earnedStars = 0;
     if (won && session.mode === 'mission') {
       gameState.completedMissions[session.modeId] =
         (gameState.completedMissions[session.modeId] || 0) + 1;
+      earnedStars = computeMissionStars(session.correctCount, session.queue.length);
+      const prevStars = gameState.missionStars[session.modeId] || 0;
+      if (earnedStars > prevStars) gameState.missionStars[session.modeId] = earnedStars;
       saveGameState();
     }
+
     if (won && session.correctCount > 0) {
       if (typeof triggerConfetti === 'function') triggerConfetti();
-      if (typeof playSuccessSound === 'function') playSuccessSound();
+      if (!gameState.muted && typeof playSuccessSound === 'function') playSuccessSound();
     }
-    renderGameSummary(won);
+    renderGameSummary(won, earnedStars);
   }
 
   /* ── Renderers ── */
+  function renderStarsHTML(count, max = 3) {
+    return Array.from({ length: max }, (_, i) =>
+      `<span class="game-star ${i < count ? 'is-lit' : ''}" aria-hidden="true">${i < count ? '★' : '☆'}</span>`
+    ).join('');
+  }
+
   function renderGameHub() {
+    clearTimers();
     const container = document.getElementById('gameView');
     if (!container) return;
 
-    const rank = getDetectiveRank(gameState.xp);
+    const rankInfo = getRankInfo(gameState.xp);
     const daily = getDailyScenario();
     const totalCompleted = Object.values(gameState.completedMissions).reduce((a, b) => a + b, 0);
+    const dailyTypeLabel =
+      daily.scenario.type === 'ab'
+        ? 'A/B Showdown'
+        : daily.scenario.type === 'move'
+          ? 'Pick the Best Move'
+          : 'Spot the Bias';
 
     container.innerHTML = `
       <div class="game-hub">
         <div class="game-hero">
-          <div class="game-hero-text">
-            <div class="game-kicker">Scenario Detective</div>
-            <h2 class="game-title">Train your bias radar on real-world cases</h2>
-            <p class="game-subtitle">Spot hidden biases in product copy, UX flows, and workplace decisions — then pick the smartest counter-move. Correct solves sync to your Mastery progress.</p>
-          </div>
-          <div class="game-stats-bar">
-            <div class="game-stat">
-              <span class="game-stat-label">Rank</span>
-              <span class="game-stat-value">${rank.emoji} ${escapeHTML(rank.label)}</span>
+          <div class="game-hero-head">
+            <div class="game-hero-text">
+              <div class="game-kicker">Scenario Detective</div>
+              <h2 class="game-title">Train your bias radar on real-world cases</h2>
+              <p class="game-subtitle">Inspect live UI exhibits, call A/B experiment winners, and pick sharp counter-moves. Correct solves sync to your Mastery progress.</p>
             </div>
+            <button type="button" class="game-sound-btn" id="gameMuteBtn" aria-label="${gameState.muted ? 'Unmute sound effects' : 'Mute sound effects'}" title="${gameState.muted ? 'Sound off' : 'Sound on'}">
+              ${gameState.muted ? '🔇 Muted' : '🔊 Sound'}
+            </button>
+          </div>
+
+          <div class="game-rank-bar">
+            <div class="game-rank-row">
+              <span class="game-rank-curr">${rankInfo.current.emoji} <strong>${escapeHTML(rankInfo.current.label)}</strong></span>
+              <span class="game-rank-next">
+                ${rankInfo.next
+                  ? `${rankInfo.xpToNext} XP to ${rankInfo.next.emoji} ${escapeHTML(rankInfo.next.label)}`
+                  : 'Max Detective Rank Reached'}
+              </span>
+            </div>
+            <div class="game-rank-track" aria-hidden="true">
+              <div class="game-rank-fill" style="width:${rankInfo.pct}%"></div>
+            </div>
+          </div>
+
+          <div class="game-stats-bar">
             <div class="game-stat">
               <span class="game-stat-label">Total XP</span>
               <span class="game-stat-value">${gameState.xp}</span>
@@ -834,23 +1626,41 @@
               <span class="game-stat-value">${gameState.bestStreak}🔥</span>
             </div>
             <div class="game-stat">
-              <span class="game-stat-label">Missions</span>
+              <span class="game-stat-label">Best 60s Blitz</span>
+              <span class="game-stat-value">${gameState.bestBlitz} solved</span>
+            </div>
+            <div class="game-stat">
+              <span class="game-stat-label">Missions Cleared</span>
               <span class="game-stat-value">${totalCompleted}</span>
             </div>
           </div>
         </div>
 
-        <div class="game-featured-row">
+        <div class="game-featured-row is-three">
           <div class="game-daily-card ${daily.done ? 'is-done' : ''}">
             <div class="game-card-top">
-              <span class="game-badge game-badge-daily">📅 Daily Case · ${escapeHTML(daily.today)}</span>
-              <span class="game-xp-pill">${daily.done ? '✓ Completed today' : `+${DAILY_BONUS_XP} Bonus XP`}</span>
+              <span class="game-badge game-badge-daily">📅 Daily · ${escapeHTML(daily.today)}</span>
+              <span class="game-xp-pill">
+                ${daily.done
+                  ? `✓ Done${gameState.dailyStreak > 1 ? ` · ${gameState.dailyStreak}d🔥` : ''}`
+                  : `+${DAILY_BONUS_XP} Bonus XP`}
+              </span>
             </div>
-            <h3>${daily.done ? `Today’s Case: ${escapeHTML(daily.bias.name)}` : 'Solve Today’s Mystery Case'}</h3>
-            <p>${escapeHTML(daily.scenario.contextTag)} · ${daily.scenario.type === 'move' ? 'Pick the Best Move' : 'Spot the Bias'}</p>
+            <h3>${daily.done ? `Solved: ${escapeHTML(daily.bias.name)}` : 'Solve Today’s Mystery Case'}</h3>
+            <p>${escapeHTML(daily.scenario.contextTag)} · ${dailyTypeLabel}</p>
             <button type="button" class="game-btn game-btn-primary" id="startDailyBtn">
               ${daily.done ? 'Replay Daily Case' : 'Play Daily Case'}
             </button>
+          </div>
+
+          <div class="game-blitz-card">
+            <div class="game-card-top">
+              <span class="game-badge game-badge-blitz">⚡ 60s Blitz</span>
+              <span class="game-xp-pill">Best: ${gameState.bestBlitz}</span>
+            </div>
+            <h3>Rapid-Fire Bias Sprint</h3>
+            <p>60 seconds on the clock. Auto-advancing Spot &amp; A/B cases — hit a 3-streak for +3s bonus time!</p>
+            <button type="button" class="game-btn game-btn-blitz" id="startBlitzBtn">Start 60s Blitz</button>
           </div>
 
           <div class="game-endless-card">
@@ -859,26 +1669,29 @@
               <span class="game-xp-pill">Best: ${gameState.bestEndless} solved</span>
             </div>
             <h3>All 106 Biases Survival</h3>
-            <p>3 hearts, rising streak multiplier, and every bias in the library. How far can you go?</p>
+            <p>3 hearts, rising streak multipliers, and 2x Double-Down wagers across the entire library.</p>
             <button type="button" class="game-btn game-btn-secondary" id="startEndlessBtn">Start Endless Run</button>
           </div>
         </div>
 
         <div class="game-section-header">
           <h3>5-Question Themed Missions</h3>
-          <span>3 hearts per run · Auto-syncs to Learned</span>
+          <span>Exhibits · A/B Showdowns · 👑 Boss Case Finale (2x XP)</span>
         </div>
 
         <div class="game-missions-grid">
           ${MISSIONS.map(m => {
             const items = BIASES.filter(m.filter);
             const learnedInPool = items.filter(b => learned.includes(b.name)).length;
+            const stars = gameState.missionStars[m.id] || 0;
             const clears = gameState.completedMissions[m.id] || 0;
             return `
               <button type="button" class="game-mission-card" data-mission="${m.id}">
                 <div class="game-mission-top">
                   <span class="game-mission-emoji" aria-hidden="true">${m.emoji}</span>
-                  <span class="game-mission-clears">${clears > 0 ? `✓ ${clears} clear${clears > 1 ? 's' : ''}` : '5 cases'}</span>
+                  <span class="game-mission-stars" aria-label="${stars} of 3 stars">
+                    ${clears > 0 ? renderStarsHTML(stars, 3) : '<span class="game-mission-clears">5 cases</span>'}
+                  </span>
                 </div>
                 <div class="game-mission-title" style="color:${m.color}">${escapeHTML(m.title)}</div>
                 <p class="game-mission-desc">${escapeHTML(m.desc)}</p>
@@ -893,7 +1706,9 @@
       </div>
     `;
 
+    container.querySelector('#gameMuteBtn')?.addEventListener('click', toggleMute);
     container.querySelector('#startDailyBtn')?.addEventListener('click', startDailyCase);
+    container.querySelector('#startBlitzBtn')?.addEventListener('click', startBlitz);
     container.querySelector('#startEndlessBtn')?.addEventListener('click', startEndless);
     container.querySelectorAll('.game-mission-card').forEach(btn => {
       btn.addEventListener('click', () => startMission(btn.dataset.mission));
@@ -906,42 +1721,90 @@
 
     const q = session.queue[session.index];
     const stage = STAGES[getCategory(q.bias)];
+    const isBlitz = session.mode === 'blitz';
     const progressLabel =
-      session.mode === 'endless'
+      session.mode === 'endless' || isBlitz
         ? `Case #${session.index + 1}`
         : `Case ${session.index + 1} of ${session.queue.length}`;
 
-    const heartsHtml = Array.from({ length: session.maxHearts }, (_, i) =>
-      `<span class="game-heart ${i < session.hearts ? 'is-full' : 'is-empty'}" aria-hidden="true">${i < session.hearts ? '♥' : '♡'}</span>`
-    ).join('');
+    const heartsHtml = session.maxHearts > 0
+      ? Array.from({ length: session.maxHearts }, (_, i) =>
+          `<span class="game-heart ${i < session.hearts ? 'is-full' : 'is-empty'}" aria-hidden="true">${i < session.hearts ? '♥' : '♡'}</span>`
+        ).join('')
+      : '';
 
-    const typeLabel = q.type === 'move' ? 'Pick the Best Move' : 'Spot the Bias';
+    const typeMeta =
+      q.type === 'ab'
+        ? { label: 'A/B Showdown', cls: 'is-ab' }
+        : q.type === 'move'
+          ? { label: 'Pick the Best Move', cls: 'is-move' }
+          : { label: 'Spot the Bias', cls: 'is-spot' };
+
     const isCorrect = session.answered && session.selectedIndex === q.answerIndex;
+    const comboLabel = getComboLabel(session.streak);
+    const canWager =
+      !session.answered &&
+      !isBlitz &&
+      session.mode !== 'daily' &&
+      session.hearts >= 2 &&
+      !session.usedHint &&
+      !session.usedClue;
 
-    container.innerHTML = `
-      <div class="game-arena">
-        <div class="game-arena-top">
-          <button type="button" class="game-back-btn" id="gameExitBtn">← Missions</button>
-          <div class="game-arena-meta">
-            <span class="game-arena-title">${escapeHTML(session.title)}</span>
-            <span class="game-arena-sep">·</span>
-            <span class="game-arena-progress">${progressLabel}</span>
-          </div>
-          <div class="game-hud">
-            <span class="game-hud-streak" title="Current streak">${session.streak}🔥</span>
-            <span class="game-hud-xp">+${session.sessionXp} XP</span>
-            <span class="game-hearts" aria-label="${session.hearts} of ${session.maxHearts} hearts remaining">${heartsHtml}</span>
-          </div>
+    const pipsHtml =
+      session.mode === 'mission'
+        ? `<div class="game-pips" aria-label="Mission progress">
+            ${session.queue.map((_, i) => {
+              const res = session.results[i];
+              let cls = 'game-pip';
+              if (res === 'correct') cls += ' is-correct';
+              else if (res === 'wrong') cls += ' is-wrong';
+              else if (i === session.index) cls += ' is-current';
+              if (i === session.queue.length - 1) cls += ' is-boss';
+              return `<span class="${cls}"></span>`;
+            }).join('')}
+          </div>`
+        : '';
+
+    const speedPct = isBlitz
+      ? Math.min(100, (session.blitzRemainingMs / (BLITZ_DURATION_SEC * 1000)) * 100)
+      : Math.min(100, (session.speedRemainingMs / SPEED_WINDOW_MS) * 100);
+    const currentSpeedBonus = Math.ceil((session.speedRemainingMs / SPEED_WINDOW_MS) * SPEED_BONUS_MAX);
+    const blitzSec = Math.ceil(session.blitzRemainingMs / 1000);
+
+    const optionsHtml = q.type === 'ab'
+      ? `
+        <div class="game-ab-grid" role="group" aria-label="A/B Variants">
+          ${q.options.map((opt, idx) => {
+            let cls = 'game-ab-card';
+            if (session.answered) {
+              if (idx === q.answerIndex) cls += ' is-correct';
+              else if (idx === session.selectedIndex) cls += ' is-wrong';
+              else cls += ' is-dimmed';
+            }
+            const letter = idx === 0 ? 'A' : 'B';
+            return `
+              <button
+                type="button"
+                class="${cls}"
+                data-choice="${idx}"
+                ${session.answered ? 'disabled' : ''}
+              >
+                <div class="game-ab-top">
+                  <span class="game-ab-tag">${escapeHTML(opt.tag)}</span>
+                  <span class="game-option-key">${letter}</span>
+                </div>
+                <div class="game-ab-headline">${escapeHTML(opt.headline)}</div>
+                <p class="game-ab-body">${escapeHTML(opt.body)}</p>
+                <div class="game-ab-cta">${escapeHTML(opt.cta)}</div>
+                ${session.answered && idx === q.answerIndex && q.resultStat
+                  ? `<div class="game-ab-winner-pill">🏆 Winner · ${escapeHTML(q.resultStat)}</div>`
+                  : ''}
+              </button>
+            `;
+          }).join('')}
         </div>
-
-        <div class="game-case-card">
-          <div class="game-case-tags">
-            <span class="game-type-pill ${q.type === 'move' ? 'is-move' : 'is-spot'}">${typeLabel}</span>
-            <span class="game-context-pill">${escapeHTML(q.contextTag)}</span>
-          </div>
-          <p class="game-case-prompt">${escapeHTML(q.prompt)}</p>
-        </div>
-
+      `
+      : `
         <div class="game-options" role="group" aria-label="Answer choices">
           ${q.options.map((opt, idx) => {
             const isEliminated = session.eliminated.has(idx);
@@ -966,20 +1829,97 @@
             `;
           }).join('')}
         </div>
+      `;
+
+    container.innerHTML = `
+      <div class="game-arena ${session.wagerActive ? 'is-wager-active' : ''}">
+        <div class="game-arena-top">
+          <button type="button" class="game-back-btn" id="gameExitBtn">← Missions</button>
+          <div class="game-arena-meta">
+            <span class="game-arena-title">${escapeHTML(session.title)}</span>
+            <span class="game-arena-sep">·</span>
+            <span class="game-arena-progress">${progressLabel}</span>
+            ${pipsHtml}
+          </div>
+          <div class="game-hud">
+            ${isBlitz ? `<span class="game-blitz-timer ${blitzSec <= 10 ? 'is-urgent' : ''}" id="gameBlitzTimer">⏱️ <span id="gameBlitzSec">${blitzSec}s</span></span>` : ''}
+            ${session.blitzTimeBonusFlash ? `<span class="game-time-pop">+${BLITZ_STREAK_BONUS_SEC}s!</span>` : ''}
+            <span class="game-hud-streak ${session.streak >= 2 ? 'is-hot' : ''}" title="Current streak">
+              ${session.streak}🔥${comboLabel ? ` <span class="game-combo-tag">${comboLabel}</span>` : ''}
+            </span>
+            <span class="game-hud-xp">
+              +${session.sessionXp} XP
+              ${session.answered && isCorrect && session.lastEarnedXp > 0
+                ? `<span class="game-xp-pop" aria-hidden="true">+${session.lastEarnedXp}</span>`
+                : ''}
+            </span>
+            ${heartsHtml ? `<span class="game-hearts" aria-label="${session.hearts} of ${session.maxHearts} hearts remaining">${heartsHtml}</span>` : ''}
+            <button type="button" class="game-sound-icon-btn" id="gameMuteBtn" aria-label="${gameState.muted ? 'Unmute sound' : 'Mute sound'}" title="${gameState.muted ? 'Sound off' : 'Sound on'}">
+              ${gameState.muted ? '🔇' : '🔊'}
+            </button>
+          </div>
+        </div>
+
+        <div class="game-speed-wrap">
+          <div class="game-speed-track">
+            <div class="game-speed-fill ${isBlitz ? 'is-blitz' : ''} ${speedPct < 25 ? 'is-low' : ''}" id="gameSpeedFill" style="width:${speedPct.toFixed(1)}%"></div>
+          </div>
+          ${!isBlitz && !session.answered ? `
+            <span class="game-speed-label" id="gameSpeedLabel">
+              ${currentSpeedBonus > 0 ? `⚡ <span id="gameSpeedValue">Fast-Draw +${currentSpeedBonus} XP</span>` : 'No rush — take your time'}
+            </span>
+          ` : ''}
+        </div>
+
+        <div class="game-case-card ${q.isBoss ? 'is-boss-case' : ''}">
+          <div class="game-case-tags">
+            ${q.isBoss ? `<span class="game-type-pill is-boss">👑 Boss Case · 2x XP</span>` : ''}
+            <span class="game-type-pill ${typeMeta.cls}">${typeMeta.label}</span>
+            <span class="game-context-pill">${escapeHTML(q.contextTag)}</span>
+            ${session.wagerActive ? `<span class="game-type-pill is-wager">🎲 2x Stake Active</span>` : ''}
+          </div>
+          <p class="game-case-prompt">${escapeHTML(q.prompt)}</p>
+          ${renderExhibitHTML(q.exhibit)}
+          ${session.usedClue && !session.answered ? `
+            <div class="game-clue-box">
+              <strong>🔎 Detective Clue:</strong> Stage is <span style="color:${stage ? stage.color : 'var(--accent-text)'}">${stage ? stage.label : 'Unknown'}</span> — <em>${escapeHTML(maskBiasName(q.bias.oneliner, q.bias.name))}</em>
+            </div>
+          ` : ''}
+        </div>
+
+        ${optionsHtml}
 
         ${!session.answered ? `
           <div class="game-arena-actions">
-            <button type="button" class="game-hint-btn" id="gameHintBtn" ${session.usedHint ? 'disabled' : ''}>
-              ${session.usedHint ? '50/50 Hint Used (½ XP)' : '💡 50/50 Hint (½ XP)'}
-            </button>
-            <span class="game-kbd-hint">Press <kbd>1</kbd>–<kbd>4</kbd> to answer</span>
+            <div class="game-lifelines">
+              ${!isBlitz ? `
+                <button type="button" class="game-hint-btn" id="gameClueBtn" ${session.usedClue ? 'disabled' : ''}>
+                  ${session.usedClue ? '🔎 Clue Used (−25% XP)' : '🔎 Stage Clue (−25% XP)'}
+                </button>
+              ` : ''}
+              ${!isBlitz && q.options.length > 2 ? `
+                <button type="button" class="game-hint-btn" id="gameHintBtn" ${session.usedHint ? 'disabled' : ''}>
+                  ${session.usedHint ? '✂️ 50/50 Used (½ XP)' : '✂️ 50/50 (½ XP)'}
+                </button>
+              ` : ''}
+              ${!isBlitz && session.mode !== 'daily' ? `
+                <button type="button" class="game-wager-btn ${session.wagerActive ? 'is-on' : ''}" id="gameWagerBtn" ${!canWager ? 'disabled' : ''} title="Double XP if right, lose 2 hearts if wrong">
+                  ${session.wagerActive ? '🎲 2x Stake ON (Risk 2♥)' : '🎲 Double Down (2x XP)'}
+                </button>
+              ` : ''}
+            </div>
+            <span class="game-kbd-hint">
+              ${q.type === 'ab'
+                ? 'Press <kbd>A</kbd> / <kbd>B</kbd> or <kbd>1</kbd>–<kbd>2</kbd>'
+                : 'Press <kbd>1</kbd>–<kbd>4</kbd> to answer'}
+            </span>
           </div>
         ` : `
           <div class="game-debrief ${isCorrect ? 'is-correct' : 'is-wrong'}">
             <div class="game-debrief-head">
               <div class="game-debrief-verdict">
                 ${isCorrect
-                  ? `✓ Case Solved! <span class="game-earned-xp">+${session.lastEarnedXp} XP</span>`
+                  ? `✓ Case Solved! ${q.type === 'ab' ? `(${q.bias.emoji} ${escapeHTML(q.bias.name)})` : ''} <span class="game-earned-xp">+${session.lastEarnedXp} XP${session.lastSpeedXp > 0 ? ` (incl. +${session.lastSpeedXp} ⚡)` : ''}</span>`
                   : `✕ Missed — Target: ${q.bias.emoji} ${escapeHTML(q.bias.name)}`}
               </div>
               <span class="game-debrief-stage" style="color:${stage ? stage.color : 'var(--t-2)'}">
@@ -987,32 +1927,40 @@
               </span>
             </div>
             <p class="game-debrief-why">${escapeHTML(q.explanation)}</p>
-            <div class="game-debrief-cheat">
-              <strong>Cheat sheet:</strong> ${escapeHTML(q.bias.cheat)}
-            </div>
-            <div class="game-debrief-actions">
-              <button type="button" class="game-btn game-btn-secondary" id="gameInspectBtn">
-                Inspect Bias Card
-              </button>
-              <button type="button" class="game-btn game-btn-primary" id="gameNextBtn">
-                ${session.hearts <= 0
-                  ? 'View Summary →'
-                  : session.mode !== 'endless' && session.index + 1 >= session.queue.length
-                    ? 'Finish Mission →'
-                    : 'Next Case →'}
-              </button>
-            </div>
+            ${!isBlitz ? `
+              <div class="game-debrief-cheat">
+                <strong>Cheat sheet:</strong> ${escapeHTML(q.bias.cheat)}
+              </div>
+              <div class="game-debrief-actions">
+                <button type="button" class="game-btn game-btn-secondary" id="gameInspectBtn">
+                  Inspect Bias Card
+                </button>
+                <button type="button" class="game-btn game-btn-primary" id="gameNextBtn">
+                  ${session.maxHearts > 0 && session.hearts <= 0
+                    ? 'View Summary →'
+                    : session.mode !== 'endless' && session.index + 1 >= session.queue.length
+                      ? 'Finish Mission →'
+                      : 'Next Case →'}
+                </button>
+              </div>
+            ` : `
+              <div class="game-blitz-auto-note">Next case loading… <button type="button" class="game-inline-next" id="gameNextBtn">Skip →</button></div>
+            `}
           </div>
         `}
       </div>
     `;
 
     container.querySelector('#gameExitBtn')?.addEventListener('click', () => {
+      clearTimers();
       session = null;
       renderGameHub();
     });
+    container.querySelector('#gameMuteBtn')?.addEventListener('click', toggleMute);
+    container.querySelector('#gameClueBtn')?.addEventListener('click', useStageClue);
     container.querySelector('#gameHintBtn')?.addEventListener('click', useHint);
-    container.querySelectorAll('.game-option').forEach(btn => {
+    container.querySelector('#gameWagerBtn')?.addEventListener('click', toggleWager);
+    container.querySelectorAll('.game-option, .game-ab-card').forEach(btn => {
       btn.addEventListener('click', () => submitAnswer(Number(btn.dataset.choice)));
     });
     container.querySelector('#gameInspectBtn')?.addEventListener('click', () => {
@@ -1021,23 +1969,35 @@
     container.querySelector('#gameNextBtn')?.addEventListener('click', advanceQuestion);
   }
 
-  function renderGameSummary(won) {
+  function renderGameSummary(won, earnedStars = 0) {
     const container = document.getElementById('gameView');
     if (!container || !session) return;
 
-    const totalAttempted = session.mode === 'endless' ? session.index + 1 : session.queue.length;
+    const totalAttempted =
+      session.mode === 'endless' || session.mode === 'blitz'
+        ? session.results.length
+        : session.queue.length;
     const accuracy = totalAttempted ? Math.round((session.correctCount / totalAttempted) * 100) : 0;
     const modeId = session.modeId;
     const mode = session.mode;
+    const titleText =
+      mode === 'blitz'
+        ? `Time’s Up — ${session.correctCount} Cases Solved!`
+        : won
+          ? `${escapeHTML(session.title)} Complete!`
+          : 'Out of Hearts — Case Closed';
 
     container.innerHTML = `
       <div class="game-summary">
-        <div class="game-summary-emoji" aria-hidden="true">${won ? '🏆' : '🕵️'}</div>
-        <h2>${won ? `${escapeHTML(session.title)} Complete!` : 'Out of Hearts — Case Closed'}</h2>
+        <div class="game-summary-emoji" aria-hidden="true">${mode === 'blitz' ? '⚡' : won ? '🏆' : '🕵️'}</div>
+        ${earnedStars > 0 ? `<div class="game-summary-stars" aria-label="Earned ${earnedStars} of 3 stars">${renderStarsHTML(earnedStars, 3)}</div>` : ''}
+        <h2>${titleText}</h2>
         <p class="game-summary-sub">
-          ${won
-            ? 'Your bias radar is getting sharper. Keep your streak alive or tackle another stage.'
-            : 'Every miss is a pattern you will spot faster next time.'}
+          ${mode === 'blitz'
+            ? `Peak combo: ${session.bestRunStreak}🔥. Your best 60s Blitz record is ${gameState.bestBlitz} solved.`
+            : won
+              ? 'Your bias radar is getting sharper. Keep your streak alive or tackle another stage.'
+              : 'Every miss is a pattern you will spot faster next time.'}
         </p>
 
         <div class="game-summary-stats">
@@ -1054,8 +2014,8 @@
             <span class="game-stat-value">+${session.sessionXp}</span>
           </div>
           <div class="game-stat">
-            <span class="game-stat-label">Newly Learned</span>
-            <span class="game-stat-value">${session.newlyLearned.length}</span>
+            <span class="game-stat-label">Peak Streak</span>
+            <span class="game-stat-value">${session.bestRunStreak}🔥</span>
           </div>
         </div>
 
@@ -1071,7 +2031,7 @@
         <div class="game-summary-actions">
           <button type="button" class="game-btn game-btn-secondary" id="summaryHubBtn">Back to Missions</button>
           <button type="button" class="game-btn game-btn-primary" id="summaryReplayBtn">
-            ${mode === 'daily' ? 'Play Endless Mix' : 'Play Again'}
+            ${mode === 'daily' ? 'Try 60s Blitz ⚡' : 'Play Again'}
           </button>
         </div>
       </div>
@@ -1082,16 +2042,15 @@
     container.querySelector('#summaryHubBtn')?.addEventListener('click', renderGameHub);
     container.querySelector('#summaryReplayBtn')?.addEventListener('click', () => {
       if (mode === 'mission') startMission(modeId);
+      else if (mode === 'blitz' || mode === 'daily') startBlitz();
       else startEndless();
     });
   }
 
   /* ── Keyboard Shortcuts (Guarded against Overlays & Form Inputs) ── */
   document.addEventListener('keydown', (e) => {
-    const gameEl = document.getElementById('gameView');
-    if (!gameEl || gameEl.style.display === 'none' || !session) return;
+    if (!isGameVisible() || !session) return;
 
-    // Ignore if any modal/overlay is open
     if (
       document.getElementById('cmdOverlay')?.classList.contains('open') ||
       document.getElementById('detailOverlay')?.classList.contains('open') ||
@@ -1100,7 +2059,6 @@
       return;
     }
 
-    // Ignore when focused in any form input
     const active = document.activeElement;
     if (
       active &&
@@ -1109,14 +2067,25 @@
       return;
     }
 
-    if (!session.answered && ['1', '2', '3', '4'].includes(e.key)) {
-      const idx = Number(e.key) - 1;
-      const q = session.queue[session.index];
-      if (q && idx < q.options.length && !session.eliminated.has(idx)) {
+    const q = session.queue[session.index];
+    if (!session.answered) {
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        if (q && idx < q.options.length && !session.eliminated.has(idx)) {
+          e.preventDefault();
+          submitAnswer(idx);
+        }
+      } else if (q && q.type === 'ab' && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
-        submitAnswer(idx);
+        submitAnswer(0);
+      } else if (q && q.type === 'ab' && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault();
+        submitAnswer(1);
+      } else if (e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        toggleWager();
       }
-    } else if (session.answered && e.key === 'Enter') {
+    } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       advanceQuestion();
     }
@@ -1125,8 +2094,13 @@
   /* ── View Hook & Initialization ── */
   window.onGameViewShow = function () {
     updateSidebarGameBadge();
-    if (session) renderGameArena();
-    else renderGameHub();
+    if (session) {
+      renderGameArena();
+      if (session.mode === 'blitz') startBlitzTimer();
+      else startSpeedBonusTimer();
+    } else {
+      renderGameHub();
+    }
   };
 
   document.addEventListener('DOMContentLoaded', () => {

@@ -5,20 +5,20 @@ const BIASES = [
   // ── FILTER (🙈) ─────────────────────────
   { emoji:"👀", name:"Hick's Law", oneliner:"More options leads to harder decisions", cheat:"When presenting options (to users, to your boss, in a meeting), cap it at 3. If you have 10 features, show 3 now, rest later.", category:"filter", star:true },
   { emoji:"💼", name:"Confirmation Bias", oneliner:"People look for evidence that confirms what they think", cheat:"When doing user research, actively seek disconfirming data. When debating, steelman the other side first.", category:"filter" },
-  { emoji:"👁", name:"Priming", oneliner:"Previous stimuli influence users’ decision", cheat:"The page/screen/email before a CTA matters as much as the CTA itself. Set the mood before the ask.", category:"filter" },
+  { emoji:"👁️", name:"Priming", oneliner:"Previous stimuli influence users’ decision", cheat:"The page/screen/email before a CTA matters as much as the CTA itself. Set the mood before the ask.", category:"filter" },
   { emoji:"🚛", name:"Cognitive Load", oneliner:"Total amount of mental effort required to complete a task", cheat:"Before shipping a page/email/doc, ask: ‘What can I remove and still convey the message?’ Then remove it.", category:"filter", star:true },
   { emoji:"⚓", name:"Anchoring Bias", oneliner:"Users rely heavily on the first piece of information they see", cheat:"Always present the price/metric you want first. In negotiations, make the first offer. In dashboards, lead with the strongest number.", category:"filter", star:true },
   { emoji:"👉", name:"Nudge", oneliner:"Subtle hints can affect users’ decisions", cheat:"Default the checkbox to ‘on.’ Pre-fill the form. Auto-select the recommended plan. Small nudges, massive impact.", category:"filter" },
   { emoji:"🍰", name:"Progressive Disclosure", oneliner:"Users are less overwhelmed if exposed to complex features later", cheat:"Hide advanced options behind ‘More’ or ‘Advanced.’ In onboarding, teach one thing per step.", category:"filter", star:true },
   { emoji:"🎯", name:"Fitts's Law", oneliner:"Large and close elements are easier to interact with", cheat:"Make your primary CTA the biggest, most reachable element. On mobile, put key actions in the thumb zone.", category:"filter" },
-  { emoji:"🕶", name:"Banner Blindness", oneliner:"Users tune out the stuff they get repeatedly exposed to", cheat:"If your notification/banner looks the same every time, users stop seeing it. Change the format or channel periodically.", category:"filter" },
+  { emoji:"🕶️", name:"Banner Blindness", oneliner:"Users tune out the stuff they get repeatedly exposed to", cheat:"If your notification/banner looks the same every time, users stop seeing it. Change the format or channel periodically.", category:"filter" },
   { emoji:"🕺", name:"Decoy Effect", oneliner:"Create a new option that’s easy to discard", cheat:"3 pricing tiers: Small ($5), Medium ($15), Large ($16). The ‘Large’ makes Medium look like a steal.", category:"filter" },
-  { emoji:"🖼", name:"Framing", oneliner:"The way information is presented affects decisions", cheat:"‘95% success rate’ vs. ‘5% failure rate’ — same data, opposite emotions. Always ask: ‘How am I framing this?’", category:"filter", star:true },
+  { emoji:"🖼️", name:"Framing", oneliner:"The way information is presented affects decisions", cheat:"‘95% success rate’ vs. ‘5% failure rate’ — same data, opposite emotions. Always ask: ‘How am I framing this?’", category:"filter", star:true },
   { emoji:"🐠", name:"Attentional Bias", oneliner:"Users’ thoughts filter what they pay attention to", cheat:"After a user searches for ‘shoes,’ show shoe-related content. Mirror the user’s current mental context.", category:"filter" },
   { emoji:"💔", name:"Empathy Gap", oneliner:"People underestimate how emotions influence behaviors", cheat:"Don’t design flows while calm and assume stressed users will follow them. Test in realistic conditions.", category:"filter" },
   { emoji:"⛵", name:"Visual Anchors", oneliner:"Elements used to guide users’ eyes", cheat:"Use icons, images, and highlighted text to create visual ‘rest stops’ in long content.", category:"filter" },
-  { emoji:"🌶", name:"Von Restorff Effect", oneliner:"People notice items that stand out more", cheat:"Make your CTA a different color from everything else. In a list, bold the most important item.", category:"filter" },
-  { emoji:"🎖", name:"Visual Hierarchy", oneliner:"The order in which people perceive what they see", cheat:"Design your pages like a newspaper: headline → subhead → body. If everything is loud, nothing is.", category:"filter" },
+  { emoji:"🌶️", name:"Von Restorff Effect", oneliner:"People notice items that stand out more", cheat:"Make your CTA a different color from everything else. In a list, bold the most important item.", category:"filter" },
+  { emoji:"🎖️", name:"Visual Hierarchy", oneliner:"The order in which people perceive what they see", cheat:"Design your pages like a newspaper: headline → subhead → body. If everything is loud, nothing is.", category:"filter" },
   { emoji:"🔭", name:"Selective Attention", oneliner:"People filter out things from their environment when in focus", cheat:"Don’t rely on peripheral notifications during critical flows. Users in focus-mode see only the task.", category:"filter" },
   { emoji:"✈️", name:"Survivorship Bias", oneliner:"People neglect things that don’t make it past selection", cheat:"Don’t copy ‘what successful startups did’ without studying the failures who did the same things.", category:"filter" },
   { emoji:"🍒", name:"Juxtaposition", oneliner:"Close and similar elements are perceived as a single unit", cheat:"Put your strengths right next to the competitor’s weakness. Comparison tables leverage juxtaposition.", category:"filter" },
@@ -37,16 +37,16 @@ const BIASES = [
   { emoji:"👥", name:"Social Proof", oneliner:"Users adapt behaviors based on what others do", cheat:"Show user counts, testimonials, ‘X people viewing this.’ In meetings, cite how other teams adopted the approach.", category:"meaning", star:true },
   { emoji:"🦄", name:"Scarcity", oneliner:"People value things more when they’re in limited supply", cheat:"‘Only 3 left.’ ‘Offer ends Friday.’ Use sparingly and honestly — fake scarcity destroys trust.", category:"meaning", star:true },
   { emoji:"💭", name:"Curiosity Gap", oneliner:"Users desire to seek out missing information", cheat:"‘You’re leaving money on the table’ outperforms ‘Q2 Revenue Report.’ Open a gap, then fill it.", category:"meaning" },
-  { emoji:"🖲", name:"Mental Model", oneliner:"Users have a preconceived opinion of how things work", cheat:"Don’t reinvent navigation. Meet users where their brain already is.", category:"meaning", star:true },
+  { emoji:"🖲️", name:"Mental Model", oneliner:"Users have a preconceived opinion of how things work", cheat:"Don’t reinvent navigation. Meet users where their brain already is.", category:"meaning", star:true },
   { emoji:"👨‍👩‍👧‍👦", name:"Familiarity Bias", oneliner:"People prefer familiar experiences", cheat:"Keep most things familiar when introducing change. Change one thing at a time. Familiarity = trust.", category:"meaning" },
-  { emoji:"🕹", name:"Skeuomorphism", oneliner:"Users adapt to things that look like real-world objects", cheat:"The ‘trash can’ icon, the ‘folder’ metaphor — these map to physical world experience.", category:"meaning" },
+  { emoji:"🕹️", name:"Skeuomorphism", oneliner:"Users adapt to things that look like real-world objects", cheat:"The ‘trash can’ icon, the ‘folder’ metaphor — these map to physical world experience.", category:"meaning" },
   { emoji:"🎁", name:"Reciprocity", oneliner:"People reciprocate when they receive something", cheat:"Free trials, free templates, free advice → users feel obligated to give back. Lead with value.", category:"meaning", star:true },
   { emoji:"🤝", name:"Singularity Effect", oneliner:"Users care more about an individual than a group", cheat:"‘Maria, age 7, needs water’ raises more than ‘10M children lack water.’ Tell one user’s story.", category:"meaning" },
   { emoji:"🎰", name:"Variable Reward", oneliner:"People especially enjoy unexpected rewards", cheat:"Surprise discounts, unexpected content, random delighters. Unpredictability drives engagement.", category:"meaning" },
   { emoji:"🎉", name:"Aha! Moment", oneliner:"When new users first realize the value", cheat:"Identify your product’s magic moment and get users there ASAP. Everything before it is foreplay.", category:"meaning", star:true },
   { emoji:"🥅", name:"Goal Gradient Effect", oneliner:"Motivation increases as users near their goal", cheat:"Progress bars, ‘3 of 5 steps done,’ loyalty cards with stamps pre-filled. Show proximity to the finish.", category:"meaning" },
   { emoji:"💈", name:"Occam's Razor", oneliner:"Simple solutions are often better than complex ones", cheat:"Start with the dumbest cause when debugging. Try the simplest solution first when designing.", category:"meaning" },
-  { emoji:"🎗", name:"Noble Edge Effect", oneliner:"Users prefer socially responsible companies", cheat:"Highlight social impact, charity, sustainability — but only if genuine.", category:"meaning" },
+  { emoji:"🎗️", name:"Noble Edge Effect", oneliner:"Users prefer socially responsible companies", cheat:"Highlight social impact, charity, sustainability — but only if genuine.", category:"meaning" },
   { emoji:"🧿", name:"Hawthorne Effect", oneliner:"Users change behavior when observed", cheat:"User testing behavior ≠ real behavior. Analytics + observation together > either alone.", category:"meaning" },
   { emoji:"👼", name:"Halo Effect", oneliner:"One good trait colors the whole judgment", cheat:"A beautiful landing page makes users assume the product is beautiful too. First impressions radiate.", category:"meaning" },
   { emoji:"☎️", name:"Miller's Law", oneliner:"Working memory holds 7±2 items", cheat:"Don’t put 12 items in a nav bar. Chunk everything into groups of 5-7.", category:"meaning" },
@@ -65,15 +65,15 @@ const BIASES = [
   { emoji:"🌓", name:"Law of Prägnanz", oneliner:"Ambiguity is simplified by the brain", cheat:"Complex layouts get misread. Clean ones are understood instantly.", category:"meaning" },
   { emoji:"🐘", name:"Streisand Effect", oneliner:"Censoring information increases awareness", cheat:"Don’t draw attention to things you want to hide. Quiet fixes beat public takedowns.", category:"meaning" },
   { emoji:"🔦", name:"Spotlight Effect", oneliner:"People feel more noticed than they actually are", cheat:"Users worry about looking dumb. Make error recovery private and shame-free.", category:"meaning" },
-  { emoji:"🗓", name:"Fresh Start Effect", oneliner:"New beginnings motivate action", cheat:"Time launches around New Year, Mondays, month starts. ‘Start your week with…' works.", category:"meaning" },
+  { emoji:"🗓️", name:"Fresh Start Effect", oneliner:"New beginnings motivate action", cheat:"Time launches around New Year, Mondays, month starts. ‘Start your week with…' works.", category:"meaning" },
 
   // ── TIME (⏰) ─────────────────────────────
   { emoji:"🧗", name:"Labor Illusion", oneliner:"People value things more when they see the work", cheat:"‘Searching 1,432 flights…' feels more valuable than instant. Show your effort.", category:"time" },
   { emoji:"🚶", name:"Default Bias", oneliner:"Users don’t change established behavior", cheat:"Set smart defaults. The default IS the choice for 80%+ of users.", category:"time", star:true },
   { emoji:"🏦", name:"Investment Loops", oneliner:"User investment drives return visits", cheat:"Every upload, customization, and creation = an investment pulling users back.", category:"time" },
-  { emoji:"🕯", name:"Loss Aversion", oneliner:"Losing hurts ~2x more than gaining feels good", cheat:"‘Your trial expires in 3 days’ beats ‘Upgrade for more.’ Frame as loss prevention.", category:"time", star:true },
+  { emoji:"🕯️", name:"Loss Aversion", oneliner:"Losing hurts ~2x more than gaining feels good", cheat:"‘Your trial expires in 3 days’ beats ‘Upgrade for more.’ Frame as loss prevention.", category:"time", star:true },
   { emoji:"👞", name:"Commitment & Consistency", oneliner:"Small yeses lead to big yeses", cheat:"Get a tiny commitment first — they’ll act consistently with that identity later. Foot-in-the-door.", category:"time", star:true },
-  { emoji:"🏝", name:"Sunk Cost Effect", oneliner:"Reluctance to abandon investments", cheat:"Show invested effort: ‘Member for 2 years.’ ‘47 projects built.’ This keeps users.", category:"time", star:true },
+  { emoji:"🏝️", name:"Sunk Cost Effect", oneliner:"Reluctance to abandon investments", cheat:"Show invested effort: ‘Member for 2 years.’ ‘47 projects built.’ This keeps users.", category:"time", star:true },
   { emoji:"🌋", name:"Reactance", oneliner:"Forced behavior triggers resistance", cheat:"Aggressive popups → users rebel. Give autonomy. ‘Maybe later’ is a button, not failure.", category:"time", star:true },
   { emoji:"🔨", name:"Law of the Instrument", oneliner:"When you have a hammer, everything looks like a nail", cheat:"Check: ‘Am I using this because it’s right, or because it’s familiar?’", category:"time" },
   { emoji:"🍭", name:"Temptation Bundling", oneliner:"Pair the ‘should’ with the ‘want’", cheat:"‘Complete profile → unlock premium template.’ In life: podcasts only while exercising.", category:"time" },
@@ -84,7 +84,7 @@ const BIASES = [
   { emoji:"🥽", name:"Observer-Expectancy Effect", oneliner:"Researcher biases influence outcomes", cheat:"Run blind tests. Let someone else moderate. Your hope for success skews results.", category:"time" },
   { emoji:"🌱", name:"Weber's Law", oneliner:"Small incremental changes go unnoticed", cheat:"Roll out changes gradually. Users adapt to small shifts but revolt at big ones.", category:"time" },
   { emoji:"🎈", name:"Parkinson's Law", oneliner:"Work expands to fill the time given", cheat:"Set tight (but fair) deadlines. ‘Due Friday’ gets done Friday. ‘Due whenever’ = never.", category:"time" },
-  { emoji:"🌤", name:"Affect Heuristic", oneliner:"Current emotions cloud judgment", cheat:"Don’t make big decisions when tired or emotional. Sleep on it.", category:"time" },
+  { emoji:"🌤️", name:"Affect Heuristic", oneliner:"Current emotions cloud judgment", cheat:"Don’t make big decisions when tired or emotional. Sleep on it.", category:"time" },
   { emoji:"📉", name:"Hyperbolic Discounting", oneliner:"Immediate benefits beat bigger future gains", cheat:"Offer instant rewards. ‘Discount NOW’ beats ‘Save money over 12 months.’", category:"time" },
   { emoji:"⌚", name:"Chronoception", oneliner:"Perception of time is subjective", cheat:"Waiting feels 3x longer. Use loading animations, skeleton screens, progress indicators.", category:"time" },
   { emoji:"💳", name:"Cashless Effect", oneliner:"Invisible money feels like not-money", cheat:"One-click purchases exploit this. Ethical design: show real dollar amounts.", category:"time" },
@@ -94,16 +94,16 @@ const BIASES = [
   { emoji:"🌈", name:"False Consensus Effect", oneliner:"Overestimating how much others agree with you", cheat:"Your team’s agreement ≠ user agreement. Test assumptions with real data.", category:"time" },
   { emoji:"🚋", name:"Bandwagon Effect", oneliner:"Adoption grows with social proof of adoption", cheat:"‘Join 50,000+ teams’ / ‘Trending now’ / ‘Most popular.’ Show the crowd.", category:"time" },
   { emoji:"🧙", name:"Barnum-Forer Effect", oneliner:"Generic descriptions feel personally specific", cheat:"Personalized recommendations feel personal even when algorithmic. Personalize messaging.", category:"time" },
-  { emoji:"🛋", name:"IKEA Effect", oneliner:"Self-assembly = disproportionate value", cheat:"Let users customize their workspace. Partial creation → attachment.", category:"time" },
+  { emoji:"🛋️", name:"IKEA Effect", oneliner:"Self-assembly = disproportionate value", cheat:"Let users customize their workspace. Partial creation → attachment.", category:"time" },
   { emoji:"🧚", name:"Planning Fallacy", oneliner:"We underestimate how long things take", cheat:"Multiply estimates by 1.5x. Plan for realistic, not optimistic.", category:"time" },
 
   // ── MEMORY (💾) ──────────────────────────
-  { emoji:"🏕", name:"Provide Exit Points", oneliner:"Graceful exits create positive last memories", cheat:"‘Continue later’ buttons, save-draft. Don’t trap users. Graceful exits = return visits.", category:"memory" },
+  { emoji:"🏕️", name:"Provide Exit Points", oneliner:"Graceful exits create positive last memories", cheat:"‘Continue later’ buttons, save-draft. Don’t trap users. Graceful exits = return visits.", category:"memory" },
   { emoji:"🎢", name:"Peak-End Rule", oneliner:"Experiences judged by peak and ending", cheat:"Invest in one WOW moment and a polished goodbye. A great peak + ending beats uniformly ‘okay.’", category:"memory", star:true },
   { emoji:"👅", name:"Sensory Appeal", oneliner:"Multi-sensory = more engaging", cheat:"Haptic feedback, satisfying animations, ‘pop’ sounds. More senses = stickier memory.", category:"memory" },
   { emoji:"🧩", name:"Zeigarnik Effect", oneliner:"Incomplete tasks are remembered better", cheat:"‘You’re 80% done.’ Auto-play next episode. Open loops create return visits.", category:"memory", star:true },
   { emoji:"🧤", name:"Endowment Effect", oneliner:"Ownership inflates perceived value", cheat:"Free trials with data → users don’t want to lose THEIR data. Switching cost soars.", category:"memory", star:true },
-  { emoji:"🛍", name:"Chunking", oneliner:"Grouped info is remembered better", cheat:"555-867-5309 not 5558675309. Group features by categories. Use headers and sections.", category:"memory", star:true },
+  { emoji:"🛍️", name:"Chunking", oneliner:"Grouped info is remembered better", cheat:"555-867-5309 not 5558675309. Group features by categories. Use headers and sections.", category:"memory", star:true },
   { emoji:"💚", name:"Delighters", oneliner:"Unexpected pleasures are unforgettable", cheat:"Easter eggs, playful error pages, surprise confetti. Low-cost, high-impact memory anchors.", category:"memory" },
   { emoji:"💛", name:"Internal Trigger", oneliner:"Emotions prompt habitual actions", cheat:"Bored → Instagram. Anxious → email. If your product answers a feeling, you win.", category:"memory" },
   { emoji:"📸", name:"Picture Superiority Effect", oneliner:"Pictures remembered 6x better than words", cheat:"Use visuals, diagrams, screenshots. If you can show it, don’t say it.", category:"memory", star:true },
@@ -1996,4 +1996,127 @@ document.addEventListener('DOMContentLoaded', () => {
       if (bias) openDetail(bias);
     }
   }
+
+  initModernEmojis();
 });
+
+/* ==========================================
+   MODERN EMOJI ENGINE (Microsoft Fluent 3D + Twemoji SVG Fallback)
+   ========================================== */
+const FLUENT_EMOJI_BASE = 'https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@latest/assets/';
+const TWEMOJI_SVG_BASE = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/svg/';
+const SKIP_TEXT_SYMBOLS = new Set(['2665', '2660', '2663', '2666', '2714', '2716', '2192', '2190']);
+const FLUENT_VS16_CODES = new Set([
+  '23f1', '260e', '267e', '26a0', '2702', '2708', '270f',
+  '1f324', '1f336', '1f396', '1f397', '1f3d5', '1f3dd', '1f441',
+  '1f56f', '1f575', '1f576', '1f579', '1f5b2', '1f5bc', '1f5d3',
+  '1f6cb', '1f6cd'
+]);
+
+let emojiObserver = null;
+let isParsingEmojis = false;
+let pendingEmojiNodes = new Set();
+let emojiFrame = null;
+
+function handleEmojiError(img) {
+  if (!img || img.tagName !== 'IMG' || !img.classList.contains('fluent-emoji')) return;
+  const code = img.dataset.emojiCode;
+  const step = Number(img.dataset.fallbackStep || '0');
+
+  if (step === 0 && code) {
+    img.dataset.fallbackStep = '1';
+    const triedVs = img.src.endsWith('-fe0f.webp');
+    const altCode = triedVs ? code : `${code}-fe0f`;
+    img.src = `${FLUENT_EMOJI_BASE}${altCode}.webp`;
+  } else if (step === 1 && code) {
+    img.dataset.fallbackStep = '2';
+    img.src = `${TWEMOJI_SVG_BASE}${code}.svg`;
+  } else {
+    // Offline or unavailable: restore native emoji glyph inside a skipped span so MutationObserver never loops
+    isParsingEmojis = true;
+    try {
+      const span = document.createElement('span');
+      span.className = 'fluent-emoji-fallback';
+      span.dataset.emojiSkip = '1';
+      span.textContent = img.alt || '';
+      img.replaceWith(span);
+    } finally {
+      if (emojiObserver) emojiObserver.takeRecords();
+      isParsingEmojis = false;
+    }
+  }
+}
+
+function bindEmojiFallbacks(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('img.fluent-emoji:not([data-fallback-bound])').forEach(img => {
+    img.dataset.fallbackBound = '1';
+    img.addEventListener('error', () => handleEmojiError(img));
+    if (img.complete && img.naturalWidth === 0) {
+      handleEmojiError(img);
+    }
+  });
+}
+
+function shouldSkipEmojiNode(node) {
+  if (!node) return true;
+  const el = node.nodeType === 1 ? node : node.parentElement;
+  if (!el) return true;
+  if (el.closest('[data-emoji-skip], input, textarea, script, style, code')) return true;
+  return false;
+}
+
+function parseModernEmojis(root = document.body) {
+  if (!root || typeof twemoji === 'undefined' || shouldSkipEmojiNode(root)) return;
+  isParsingEmojis = true;
+  try {
+    twemoji.parse(root, {
+      className: 'fluent-emoji',
+      attributes: (rawText, iconId) => ({
+        'data-emoji-code': iconId,
+        decoding: 'async'
+      }),
+      callback: (icon) => {
+        if (SKIP_TEXT_SYMBOLS.has(icon)) return false;
+        const filename = FLUENT_VS16_CODES.has(icon) ? `${icon}-fe0f` : icon;
+        return `${FLUENT_EMOJI_BASE}${filename}.webp`;
+      }
+    });
+    bindEmojiFallbacks(root.nodeType === 1 ? root : document.body);
+  } finally {
+    if (emojiObserver) emojiObserver.takeRecords();
+    isParsingEmojis = false;
+  }
+}
+
+function initModernEmojis() {
+  if (typeof twemoji === 'undefined') return;
+
+  parseModernEmojis(document.body);
+
+  emojiObserver = new MutationObserver((mutations) => {
+    if (isParsingEmojis) return;
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType === 1) {
+          if (node.classList.contains('fluent-emoji') || node.dataset.emojiSkip) continue;
+          if (!shouldSkipEmojiNode(node)) pendingEmojiNodes.add(node);
+        } else if (node.nodeType === 3 && node.parentElement && !shouldSkipEmojiNode(node.parentElement)) {
+          pendingEmojiNodes.add(node.parentElement);
+        }
+      }
+    }
+    if (pendingEmojiNodes.size && !emojiFrame) {
+      emojiFrame = requestAnimationFrame(() => {
+        const nodes = Array.from(pendingEmojiNodes);
+        pendingEmojiNodes.clear();
+        emojiFrame = null;
+        nodes.forEach(n => {
+          if (document.body.contains(n)) parseModernEmojis(n);
+        });
+      });
+    }
+  });
+
+  emojiObserver.observe(document.body, { childList: true, subtree: true });
+}
